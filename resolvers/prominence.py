@@ -59,6 +59,41 @@ RS500_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rs500.js
 RS500_NAMES_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rs500_names.json")
 
 # ---------------------------------------------------------------- Wikipedia
+# Wikimedia rate-limits bursts (HTTP 429 with Retry-After). A refused
+# request is NOT "no data": treating it as zero used to push chart hits
+# deep underground. So requests are spaced, retried on 429/5xx, cached
+# per run, and a lookup that still fails marks the result as unknown.
+
+class LookupFailed(Exception):
+    """A source could not be reached; the answer is unknown, not zero."""
+
+_last_call = [0.0]
+_MIN_GAP = 1.0  # seconds between Wikimedia requests
+
+def _get(url, params=None, tries=5):
+    for attempt in range(tries):
+        wait = _MIN_GAP - (time.time() - _last_call[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
+        try:
+            r = requests.get(url, params=params, headers=H, timeout=20)
+        except requests.RequestException:
+            time.sleep(2 * (attempt + 1))
+            continue
+        if r.status_code == 429 or r.status_code >= 500:
+            try:
+                delay = float(r.headers.get("retry-after", ""))
+            except ValueError:
+                delay = 2 * (attempt + 1)
+            time.sleep(min(max(delay, 1.0), 30.0))
+            continue
+        return r
+    raise LookupFailed(url)
+
+_search_cache = {}
+_wikitext_cache = {}
+
 def _wiki_search(artist, title):
     """Find the song article title on Wikipedia. Returns the title or None.
     Scores hits by how well the article title matches the requested song
@@ -66,16 +101,16 @@ def _wiki_search(artist, title):
     You Baby' just because both contain 'Love'."""
     def norm(s):
         return re.sub(r'[^a-z0-9]', '', (s or '').lower())
+    key = (artist, title)
+    if key in _search_cache:
+        return _search_cache[key]
+    r = _get("https://en.wikipedia.org/w/api.php",
+             params={"action": "query", "list": "search",
+                     "srsearch": "%s %s song" % (artist, title),
+                     "srlimit": 5, "format": "json"})
     try:
-        r = requests.get(
-            "https://en.wikipedia.org/w/api.php",
-            params={"action": "query", "list": "search",
-                    "srsearch": "%s %s song" % (artist, title),
-                    "srlimit": 5, "format": "json"},
-            headers=H, timeout=20,
-        )
         if r.status_code != 200:
-            return None
+            raise LookupFailed("search %s" % r.status_code)
         hits = r.json().get("query", {}).get("search", [])
         target = norm(title)
         best = None
@@ -96,24 +131,29 @@ def _wiki_search(artist, title):
             if score > best_score:
                 best_score = score
                 best = t
-        return best if best_score > 0 else None
+        result = best if best_score > 0 else None
+    except LookupFailed:
+        raise
     except Exception:
-        return None
+        raise LookupFailed("search parse")
+    _search_cache[key] = result
+    return result
 
 def _wiki_wikitext(page_title):
     """Fetch an article's wikitext. Returns the text or ''."""
+    if page_title in _wikitext_cache:
+        return _wikitext_cache[page_title]
+    r = _get("https://en.wikipedia.org/w/api.php",
+             params={"action": "parse", "page": page_title,
+                     "prop": "wikitext", "format": "json"})
+    if r.status_code != 200:
+        raise LookupFailed("wikitext %s" % r.status_code)
     try:
-        r = requests.get(
-            "https://en.wikipedia.org/w/api.php",
-            params={"action": "parse", "page": page_title,
-                    "prop": "wikitext", "format": "json"},
-            headers=H, timeout=20,
-        )
-        if r.status_code != 200:
-            return ""
-        return r.json().get("parse", {}).get("wikitext", {}).get("*", "")
+        text = r.json().get("parse", {}).get("wikitext", {}).get("*", "")
     except Exception:
-        return ""
+        raise LookupFailed("wikitext parse")
+    _wikitext_cache[page_title] = text
+    return text
 
 def _strip_tags(s):
     """Remove HTML/ref/sup tags and templates, leaving plain text."""
@@ -286,16 +326,18 @@ def get_pageviews(artist, title):
     url = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
            "en.wikipedia/all-access/user/%s/monthly/%s/%s"
            % (page.replace(" ", "_"), start.strftime("%Y%m%d"), end.strftime("%Y%m%d")))
+    r = _get(url)
+    if r.status_code == 404:
+        return None  # no views recorded: a real zero
+    if r.status_code != 200:
+        raise LookupFailed("pageviews %s" % r.status_code)
     try:
-        r = requests.get(url, headers=H, timeout=20)
-        if r.status_code != 200:
-            return None
         views = [it.get("views", 0) for it in r.json().get("items", [])]
         if not views:
             return None
         return sum(views) / len(views)
     except Exception:
-        return None
+        raise LookupFailed("pageviews parse")
 
 # ---------------------------------------------------------------- RS500
 def _load_rs500():
@@ -354,15 +396,19 @@ def resolve_prominence(artist, title, mbid=None, streams_per_year=None):
     the equivalent streams_per_year on the existing log scale, and a
     human-readable breakdown."""
     # Commercial: chart peak (bounded, era-robust) + certification level.
-    peak, chart_name = get_chart_peak(artist, title)
+    # If Wikipedia cannot be reached, say so instead of scoring zeros.
+    try:
+        peak, chart_name = get_chart_peak(artist, title)
+        cert = get_certification_level(artist, title)
+        views = get_pageviews(artist, title)
+    except LookupFailed as e:
+        return {"lookup_failed": True, "reason": "Wikipedia not reachable (%s)" % e}
     peak_score = (101 - peak) / 100.0 if peak else 0.0
-    cert = get_certification_level(artist, title)
     commercial = 0.7 * peak_score + 0.3 * cert
     # Influence: RS500 rank only (see note above; cover count deferred).
     rank = get_rs500_rank(mbid, artist, title)
     influence = (501 - rank) / 500.0 if rank else 0.0
     # Relevance: pageviews (trailing 12 months) + YouTube-derived reach.
-    views = get_pageviews(artist, title)
     pv_score = _log_scale(views, 6.0)  # log10(1M)=6
     yt_score = _log_scale(streams_per_year, 7.0) if streams_per_year else 0.0
     relevance = 0.5 * pv_score + 0.5 * yt_score
@@ -378,6 +424,7 @@ def resolve_prominence(artist, title, mbid=None, streams_per_year=None):
     if views:
         parts.append("~%d Wikipedia views/mo" % views)
     return {
+        "lookup_failed": False,
         "commercial": round(commercial, 3),
         "influence": round(influence, 3),
         "relevance": round(relevance, 3),

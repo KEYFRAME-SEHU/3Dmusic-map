@@ -28,25 +28,38 @@ Every day all tracks move dynamically. The daily engine re-runs the three resolv
 
 ## The site
 
-GitHub Pages serves `index.html`, a real 3D viewer (Three.js). Drag to orbit, scroll to zoom, right-drag to pan. Click a numbered point to see its track. The timeline under the map scrubs through every daily snapshot, and the play button animates the history: points glide between days and leave trails that fade from the oldest day to today. Only Z (cultural prominence) moves day to day, so trails run front to back. The three planes are drawn in color: blue Chronology, red Tempo, green Popularity. The flat 2D graph is still in the repo (`music-map-20-tracks.png`) and linked from the page.
+GitHub Pages serves `index.html`, a real 3D viewer (Three.js).
 
-No paid APIs. MusicBrainz, AcousticBrainz, Wikipedia, and Wikimedia are free with no key. YouTube is read from the public page (yt-dlp).
+- **Locate any track.** The search box (press `/`) finds any published song through Apple's iTunes Search API (free, no key). Pick one and the camera flies to it; if it is not on the map yet, it is placed live, one axis at a time:
+  1. Chronology: MusicBrainz earliest release date (iTunes date as a flagged fallback).
+  2. Tempo: measured in the browser from the 30-second preview (`js/bpm.js`, spectral-flux onset detection plus autocorrelation). It reports a confidence and the tempos a listener could also hear (half-time, double-time). Checked against the 20 hand-trained tracks: 15 of 19 within 4%, and 3 more with the curated value among the alternates.
+  3. Culture: ListenBrainz listens across every matching MusicBrainz recording, x100 as a rough streams/yr equivalent, flagged low.
+- **Track card.** Artwork, release date, tempo, reach, a confidence bar per axis, how far the track has moved, a preview player, a share link, and (for your tracks) "Add to the shared map".
+- **Share links.** The address bar holds the open track (`#t=Artist/Title`); opening that link places and opens the track for anyone.
+- **Halos.** The soft glow around each point is how unsure the map still is: the less certain its axes, the wider it glows.
+- **Fly and listen.** Drag to orbit, scroll to zoom, W A S D to fly, Q / E down and up, Shift for speed. "Listen while you fly" plays the song nearest the centre of the view, crossfading as you move.
+- **Time.** The timeline scrubs through every daily snapshot; play animates the history with fading trails.
+
+The three planes are drawn in color: blue Chronology, red Tempo, green Popularity. The flat 2D graph is still in the repo (`music-map-20-tracks.png`) and linked from the page.
+
+No paid APIs. MusicBrainz, ListenBrainz, Wikipedia, Wikimedia and iTunes Search are free with no key. YouTube is read from the public page (yt-dlp).
 
 Spotify is no longer used. Spotify removed the audio-features endpoints for Development Mode apps on Nov 27, 2024, and removed the `popularity` field for Development Mode apps in Feb/Mar 2026. Extended Quota (the only way to get them back) is granted only to registered businesses with 250,000+ monthly active users, so an individual project cannot get it. The resolvers were rewired to free sources instead; no Spotify secrets are needed.
 
-## Add a track (user input)
+## Add a track to the shared map
 
-Anyone can add a track from the site, no sign-in. There is a form on the page: type the track name and the artist, click "Map this track." The cascade runs right in the browser, instantly: MusicBrainz finds the date (free, no key), AcousticBrainz finds the BPM when it has the track. The reach is a flagged guess at Z=0 for now; the daily update refines it. The point appears on the map immediately and is saved in that browser, so it stays on your map.
+Tracks placed from the site are saved in that browser. To add one for everyone, open it and click "Add to the shared map": that opens a pre-filled "Map a track" issue on GitHub (the browser's measured BPM and date ride along). A maintainer approves it by adding the `map-approved` label (create that label once under Issues, Labels). The `Map a submitted track` workflow then places it with the full cascade (`resolvers/add_from_issue.py`), commits it to today's snapshot, comments the result, and closes the issue. Only people with triage access can add labels, so nothing reaches the shared map unreviewed.
 
-The full cascade runs in GitHub Actions for tracks in the snapshot. The resolvers live in `resolvers/`:
+The resolvers live in `resolvers/`:
 - `chronology.py` — MusicBrainz earliest release date (free, no key). Handles artist names with punctuation (e.g. Run-D.M.C.) by normalizing names and falling back from the exact-phrase search to an artist-MBID search to a title-only search.
-- `tempo.py` — AcousticBrainz BPM (free, no key), using the MusicBrainz recording ID from the chronology step.
+- `tempo.py` — AcousticBrainz BPM (free, no key), using the MusicBrainz recording ID from the chronology step. AcousticBrainz stopped collecting in 2022, so for newer tracks the browser-measured BPM from the submission is used instead.
 - `popularity.py` — YouTube views per year via yt-dlp (no key).
-- `prominence.py` — the cultural-prominence composite: Wikipedia peak chart position and certifications (commercial), Rolling Stone 500 rank via MusicBrainz (influence), Wikipedia pageviews and YouTube reach (relevance). Maps the composite back to an equivalent streams/yr on the existing log scale.
-- `recompute.py` — the cascade orchestrator. `python resolvers/recompute.py "Artist" "Title"` places one track; `python resolvers/recompute.py --daily` re-runs every track.
+- `prominence.py` — the cultural-prominence composite: Wikipedia peak chart position and certifications (commercial), Rolling Stone 500 rank via MusicBrainz (influence), Wikipedia pageviews and YouTube reach (relevance). Wikimedia requests are spaced, retried on rate limits and cached per run; if Wikipedia still cannot be reached the result is "unknown", and the daily run keeps that track's previous place instead of scoring zeros.
+- `recompute.py` — the cascade orchestrator. `python resolvers/recompute.py "Artist" "Title"` places one track; `python resolvers/recompute.py --daily` re-runs every track and writes `data/snapshots/<today>.json`.
+- `add_from_issue.py` — places a track from an approved issue.
 - `requirements.txt` — `requests`, `yt-dlp`.
 
-No secrets are needed. The daily workflow (`.github/workflows/daily.yml`, 12:00 UTC) needs no credentials.
+No secrets are needed. The daily workflow (`.github/workflows/daily.yml`, 12:00 UTC) and the submission workflow (`.github/workflows/map-track.yml`) need no credentials beyond the built-in token.
 
 ## Status
 
