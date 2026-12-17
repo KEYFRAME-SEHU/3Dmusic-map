@@ -8,15 +8,18 @@
 // Chronology: MusicBrainz earliest release date; iTunes release date if
 //   MusicBrainz has none (often a reissue date, so flagged low).
 // Tempo: measured from the iTunes preview; 120 BPM as a flagged guess if none.
-// Culture: ListenBrainz listens across every matching MusicBrainz recording,
-//   scaled x100 to a streams/yr equivalent (calibrated by eye on the
-//   hand-trained set; good to about a decade either way). Z=0 as a flagged
-//   guess if there are none. The daily update refines all of it.
+// Culture: the same reach evidence as the shared map's resolver
+//   (resolvers/prominence.py, V2), as far as a browser can get it:
+//   ListenBrainz listens x100 (weight 1) and Wikipedia pageviews/month
+//   x15,000 (weight 0.8), averaged on a log scale. The shared map adds
+//   chart-peak and canon floors and YouTube. Z=0 as a flagged guess if
+//   there is no signal. The daily update refines all of it.
 
 import { detectBPM } from './bpm.js';
 
 const ORIGIN = Date.UTC(1974, 6, 6);
-const LB_TO_STREAMS = 100;
+const LB_TO_STREAMS = 100, LB_MIN = 50;
+const PV_TO_STREAMS = 15000;
 
 export function normName(s) {
   return (s || '').toLowerCase()
@@ -166,6 +169,30 @@ export async function listenBrainzListens(mbids) {
   return listens ? { listens, users } : null;
 }
 
+// ---------- Wikipedia pageviews (CORS-enabled, no key) ----------
+export async function wikipediaViews(artist, title) {
+  const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&action=query&list=search&srlimit=5&srsearch=' +
+    encodeURIComponent(artist + ' ' + title + ' song');
+  const r = await fetch(api);
+  if (!r.ok) return null;
+  const want = coreTitle(title);
+  let page = null, best = 0;
+  for (const h of ((await r.json()).query || {}).search || []) {
+    const base = coreTitle(h.title.replace(/\s*\([^)]*\)\s*$/, ''));
+    const score = base === want ? 3 : (base.includes(want) || want.includes(base)) ? 2 : 0;
+    if (score > best) { best = score; page = h.title; }
+  }
+  if (!page) return null;
+  const end = new Date(), start = new Date(Date.now() - 365 * 86400000);
+  const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+  const pv = await fetch('https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' +
+    encodeURIComponent(page.replace(/ /g, '_')) + '/monthly/' + ymd(start) + '/' + ymd(end));
+  if (!pv.ok) return null;
+  const items = (await pv.json()).items || [];
+  if (!items.length) return null;
+  return { page, perMonth: items.reduce((s, x) => s + x.views, 0) / items.length };
+}
+
 // ---------- the cascade ----------
 // onStep(text) reports progress for the UI.
 export async function placeTrack(artist, title, hit, onStep = () => {}) {
@@ -190,13 +217,26 @@ export async function placeTrack(artist, title, hit, onStep = () => {}) {
   } else { conf.tempo = 'low'; prov.tempo = 'no preview; placed at the 120 BPM origin'; }
 
   onStep('Estimating cultural reach…');
-  let streams = 40000, lb = null;
-  try { lb = await listenBrainzListens(mb.ids); } catch (e) {}
-  if (lb) {
-    streams = Math.max(10, lb.listens * LB_TO_STREAMS);
-    conf.culture = 'low';
-    prov.culture = 'ListenBrainz: ' + lb.listens.toLocaleString() + ' listens by ' + lb.users.toLocaleString() + ' people, x' + LB_TO_STREAMS;
-  } else { conf.culture = 'low'; prov.culture = 'no listening data; placed at Z=0'; }
+  let streams = 40000;
+  const [lb, wp] = await Promise.all([
+    listenBrainzListens(mb.ids).catch(() => null),
+    wikipediaViews(artist, title).catch(() => null),
+  ]);
+  const ests = [], notes = [];
+  if (lb && lb.listens >= LB_MIN) {
+    ests.push([Math.log10(lb.listens * LB_TO_STREAMS), 1.0]);
+    notes.push('ListenBrainz ' + lb.listens.toLocaleString() + ' listens by ' + lb.users.toLocaleString() + ' people');
+  }
+  if (wp && wp.perMonth > 0) {
+    ests.push([Math.log10(wp.perMonth * PV_TO_STREAMS), 0.8]);
+    notes.push('Wikipedia ~' + Math.round(wp.perMonth).toLocaleString() + ' views/month');
+  }
+  if (ests.length) {
+    const w = ests.reduce((s, e) => s + e[1], 0);
+    streams = Math.pow(10, ests.reduce((s, e) => s + e[0] * e[1], 0) / w);
+    conf.culture = ests.length >= 2 ? 'medium-low' : 'low';
+    prov.culture = notes.join('; ') + ' (no chart or canon floor in the browser)';
+  } else { conf.culture = 'low'; prov.culture = 'no listening or Wikipedia data; placed at Z=0'; }
 
   const alts = tempo ? tempo.candidates.filter(c => c.bpm !== bpm && c.score >= 0.6).map(c => c.bpm) : [];
   return {

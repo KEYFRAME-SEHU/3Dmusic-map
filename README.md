@@ -6,7 +6,7 @@ Every recorded song is one point in a 3D landscape you fly through and listen to
 
 - **X = Chronology**, in days from first official release date. Origin (0,0,0) is July 6, 1974, the beginning of disco ("Rock the Boat," first disco #1). Pre-disco is negative X. The leading edge is always today.
 - **Y = Tempo**, plain BPM, 0 to 1000. Origin is 120 BPM. The floor is the base plane at 0 BPM.
-- **Z = Cultural prominence**, mainstream (front) to underground (deep). Not streams alone: a weighted composite of commercial reach, cultural influence, and current relevance, each scored 0-1 and combined as Prominence = 0.40 x Commercial + 0.30 x Influence + 0.30 x Relevance. Z=0 is the middle of the log scale, about 40,000 streams a year: a song with a real audience of thousands, known in its world, unknown outside it. A 1984 landmark can sit mainstream of the origin even with modest current streams, because its chart peak and influence count.
+- **Z = Cultural prominence**, mainstream (front) to underground (deep), shown as an equivalent streams per year on a log scale. Z=0 is about 40,000 streams a year: a song with a real audience of thousands, known in its world, unknown outside it. Not streams alone: each reach signal (ListenBrainz listens, Wikipedia pageviews, YouTube views) gives its own estimate and they are averaged, then chart peak, certification and the Rolling Stone 500 act as floors the estimate cannot fall below. A 1984 landmark can sit mainstream of the origin even with modest current streams, because its chart peak and influence count. Details and weights in `resolvers/prominence.py`.
 
 ## The system
 
@@ -14,7 +14,7 @@ The guess is the unit of the map, not the fact. The system places each track in 
 
 1. **Chronology first.** Find the first release date (MusicBrainz, then web search). An approximation; it recalculates tomorrow.
 2. **Tempo second, confined to the chronology placement.** Measure the BPM with AcousticBrainz (free, no key), using the MusicBrainz recording ID from step 1. One integer; a simple estimation that will change tomorrow.
-3. **Culture last, confined to both prior placements.** Estimate cultural prominence from commercial reach (Wikipedia peak chart position and certifications), cultural influence (Rolling Stone 500 rank), and current relevance (Wikipedia pageviews and YouTube views per year). Era-normalized. Estimate, drop it in; the axis resets the next day and recomputes all tracks.
+3. **Culture last, confined to both prior placements.** Estimate cultural prominence from reach evidence (ListenBrainz listens, Wikipedia pageviews, YouTube views per year), with chart peak, certifications and Rolling Stone 500 rank as floors. Estimate, drop it in; the axis resets the next day and recomputes all tracks.
 
 Every day all tracks move dynamically. The daily engine re-runs the three resolvers for every track and saves one snapshot per day. Trails come from the snapshots.
 
@@ -54,7 +54,7 @@ The resolvers live in `resolvers/`:
 - `chronology.py` — MusicBrainz earliest release date (free, no key). Handles artist names with punctuation (e.g. Run-D.M.C.) by normalizing names and falling back from the exact-phrase search to an artist-MBID search to a title-only search.
 - `tempo.py` — AcousticBrainz BPM (free, no key), using the MusicBrainz recording ID from the chronology step. AcousticBrainz stopped collecting in 2022, so for newer tracks the browser-measured BPM from the submission is used instead.
 - `popularity.py` — YouTube views per year via yt-dlp (no key).
-- `prominence.py` — the cultural-prominence composite: Wikipedia peak chart position and certifications (commercial), Rolling Stone 500 rank via MusicBrainz (influence), Wikipedia pageviews and YouTube reach (relevance). Wikimedia requests are spaced, retried on rate limits and cached per run; if Wikipedia still cannot be reached the result is "unknown", and the daily run keeps that track's previous place instead of scoring zeros.
+- `prominence.py` — cultural prominence (V2): ListenBrainz listens, Wikipedia pageviews and YouTube views averaged as reach evidence, with Wikipedia chart peak and certifications and the Rolling Stone 500 as floors. Against the 20 curator-checked reach values it is off by a median 0.56 decades (V1: 3.2). Wikimedia requests are spaced, retried on rate limits and cached per run; if Wikipedia still cannot be reached the result is "unknown", and the daily run keeps that track's previous place instead of scoring zeros.
 - `recompute.py` — the cascade orchestrator. `python resolvers/recompute.py "Artist" "Title"` places one track; `python resolvers/recompute.py --daily` re-runs every track and writes `data/snapshots/<today>.json`.
 - `add_from_issue.py` — places a track from an approved issue.
 - `requirements.txt` — `requests`, `yt-dlp`.

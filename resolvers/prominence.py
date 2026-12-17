@@ -1,54 +1,44 @@
-"""Cultural prominence resolver: the Z (culture) axis as a composite.
+"""Cultural prominence resolver: the Z (culture) axis.
 
 Z is NOT streams alone. It is "estimated cultural prominence, informed by
 commercial reach, cultural influence, and current relevance" (Julian,
-2026-11-20). Each component is a 0-1 score built from free, no-key
-signals, combined as:
+2026-11-20), expressed as an equivalent streams per year on the map's
+log scale (Z=0 at ~40,000 streams/yr).
 
-    Prominence = 0.40 * Commercial + 0.30 * Influence + 0.30 * Relevance
+V2 (2026-12): evidence, then floors.
+  Reach evidence, each turned into its own streams/yr estimate and
+  averaged (all free, no key):
+    - ListenBrainz listens across every MusicBrainz recording of the song
+    - Wikipedia pageviews, trailing 12 months, human only
+    - YouTube views per year (popularity.py)
+  Floors, which the estimate cannot fall below:
+    - Wikipedia peak chart position (1-100) plus certification: a #1 is
+      a #1 in 1964 and in 2024, so a landmark keeps its place even when
+      its current streams are modest
+    - Rolling Stone 500 rank (the canon)
+  The exact weights and anchors are next to resolve_prominence below.
 
-Signals (all free, no key unless noted):
-  Commercial:
-    - Wikipedia peak chart position (Hot 100, UK, genre charts, etc.),
-      parsed from the song article's chart table via the MediaWiki API.
-      Bounded 1-100, so it is the most era-robust number: a #1 is a #1
-      in 1964 and in 2024. Score = (101 - peak) / 100. No chart = 0.
-    - Certification level (from the same Wikipedia article's
-      Certifications table): none=0, Silver=0.25, Gold=0.5,
-      Platinum=0.75, multi-Platinum/Diamond=1.0.
-  Influence:
-    - Rolling Stone 500 Greatest Songs rank (MusicBrainz Series,
-      cached to a local file because the list is static). Score =
-      (501 - rank) / 500. Absent = 0. Sparse by design: only 500 songs
-      are in the canon, so most tracks score 0 here and the composite
-      leans on Commercial and Relevance for them.
-  Relevance:
-    - Wikipedia pageviews, trailing 12 months, human only (Wikimedia
-      Pageviews API, no key). Log scale, capped.
-    - YouTube views per year (from popularity.py, already in the stack).
+Why V2: V1 combined 0.40 x Commercial + 0.30 x Influence + 0.30 x
+Relevance. Influence was Rolling Stone 500 only, so the 99.9% of songs
+not on that list lost 30% of the scale, and a song with no Wikipedia
+article scored ~0. Against the 20 curator-checked reach values V1 was off
+by a median 3.2 decades and put 12 of 20 on the wrong side of Z=0; V2 is
+off by 0.56 decades with 18 of 20 on the right side.
 
-The composite is mapped back to an equivalent streams-per-year on the
-existing log scale so the 3D viewer and the 2D baseline keep working
-unchanged: Z=0 stays at ~40,000 streams/yr, which is Prominence ~0.5.
-Mapping: log10(streams) = 4.6 + (Prominence - 0.5) * 6, so Prominence 0
--> ~40 streams/yr (deep underground) and Prominence 1 -> ~40M/yr
-(mainstream). This is a documented anchor, not a measurement.
+The 0-1 commercial / influence / relevance / prominence fields are still
+stored, so the map can show WHY a song sits where it does.
 
-Each component and the composite are stored on the track so the map can
-show WHY a song is prominent, not just how much.
-
-Caveats (from the research): chart and canon lists skew rock/US/UK and
-English-language; missing data is coded as 0 for sparse binary flags
-(RS500 absent) but a missing chart peak for a song that never charted
-is genuinely 0, not "unknown". Wikipedia is a transcription: the chart
-table can render a peak plus a footnote (e.g. 11 + footnote = "111"),
-so footnotes are stripped before parsing the number.
+Caveats: chart and canon lists skew rock/US/UK and English-language;
+ListenBrainz users skew toward indie and electronic; Wikipedia is a
+transcription (footnotes are stripped before parsing a peak). A source
+that cannot be reached is "unknown", never zero.
 """
 import json
 import math
 import os
 import re
 import time
+import unicodedata
 from datetime import date, timedelta
 
 import requests
@@ -383,7 +373,73 @@ def get_rs500_rank(mbid, artist=None, title=None):
 # Influence is RS500-only for now; the composite weights below account
 # for that sparsity (Influence 0.30, not 0.35).
 
-# ---------------------------------------------------------------- Composite
+# ---------------------------------------------------------------- ListenBrainz
+# Listening counts from ListenBrainz (free, no key), summed across every
+# MusicBrainz recording of the song. Optional: ListenBrainz is a small,
+# taste-skewed audience and its API is tightening, so a failure here is
+# simply a missing signal, never a zero.
+MB_H = {"User-Agent": "3Dmusic-map/1.0 (https://keyframe-sehu.github.io/3Dmusic-map/)"}
+
+def _fold(s):
+    """Accent- and punctuation-insensitive key: 'La Bohème' -> 'laboheme'."""
+    s = unicodedata.normalize("NFKD", s or "")
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower().replace("&", "and")
+    return re.sub(r"[^a-z0-9]", "", s)
+
+def _core_title(s):
+    return _fold(re.sub(r"\s*[\(\[].*?[\)\]]\s*", " ", s or ""))
+
+def get_listenbrainz_listens(artist, title):
+    """Total ListenBrainz listens across matching recordings, or None."""
+    q = 'artist:"%s" AND recording:"%s"' % (artist.replace('"', " "), title.replace('"', " "))
+    try:
+        r = None
+        for attempt in range(4):
+            r = requests.get("https://musicbrainz.org/ws/2/recording/",
+                             params={"query": q, "fmt": "json", "limit": 100},
+                             headers=MB_H, timeout=30)
+            time.sleep(1.1)  # MusicBrainz: about one request per second
+            if r.status_code != 503:
+                break
+            time.sleep(2 * (attempt + 1))
+        if r is None or r.status_code != 200:
+            return None
+        a, t = _fold(artist), _core_title(title)
+        ids = []
+        for rec in r.json().get("recordings", []):
+            credit = _fold(" ".join(c.get("name", "") for c in rec.get("artist-credit", [])))
+            if not credit.startswith(a[:6]) or _core_title(rec.get("title")) != t:
+                continue
+            ids.append(rec["id"])
+        if not ids:
+            return None
+        r = requests.post("https://api.listenbrainz.org/1/popularity/recording",
+                          json={"recording_mbids": ids[:100]}, headers=MB_H, timeout=30)
+        if r.status_code != 200:
+            return None
+        return sum((x.get("total_listen_count") or 0) for x in r.json())
+    except Exception:
+        return None
+
+# ---------------------------------------------------------------- Estimate
+# Reworked 2026-12 (V2). Each reach signal gives its own estimate of
+# streams per year; they are averaged. Chart peak, certification and the
+# Rolling Stone 500 are FLOORS, not weights: a landmark cannot sink below
+# what its chart history implies, and a song absent from the canon (almost
+# all of them) is no longer penalised for it. Calibrated against the 20
+# curator-checked reach values in docs/layout-spec.md: median error 0.56
+# decades (was 3.2), 18 of 20 on the right side of Z=0 (was 8).
+#
+#   ListenBrainz listens x 100      (weight 1.0; ignored under 50 listens)
+#   Wikipedia views/month x 15,000  (weight 0.8)
+#   YouTube views/year x 1          (weight 1.0)
+#   floor, chart peak p (1-100):    10^(5 + 2*(101-p)/100 + 0.3*cert)  (#1 -> 10M, #100 -> 100K)
+#   floor, certified, no chart:     10^(5.5 + cert)
+#   floor, RS500 rank r:            10^(6.5 + (501-r)/500)             (3M .. 30M)
+#   no signal at all:               100 streams/yr (deep underground)
+LB_SCALE, PV_SCALE = 100, 15000
+LB_MIN = 50
+
 def _log_scale(value, cap_log):
     """Map a count to 0-1 on a log scale: log10(1+value) / cap_log, capped at 1."""
     if value is None or value <= 0:
@@ -391,44 +447,66 @@ def _log_scale(value, cap_log):
     return min(math.log10(1 + value) / cap_log, 1.0)
 
 def resolve_prominence(artist, title, mbid=None, streams_per_year=None):
-    """Compute the cultural-prominence composite for one track.
-    Returns a dict with commercial, influence, relevance, prominence (0-1),
-    the equivalent streams_per_year on the existing log scale, and a
-    human-readable breakdown."""
-    # Commercial: chart peak (bounded, era-robust) + certification level.
-    # If Wikipedia cannot be reached, say so instead of scoring zeros.
+    """Estimate a track's cultural reach as an equivalent streams/yr.
+
+    streams_per_year is the YouTube views/yr from popularity.py, or None
+    if YouTube had nothing. Returns commercial, influence, relevance and
+    prominence (0-1, kept for display), streams_per_year, a breakdown, and
+    lookup_failed (True when Wikipedia could not be reached)."""
     try:
         peak, chart_name = get_chart_peak(artist, title)
         cert = get_certification_level(artist, title)
         views = get_pageviews(artist, title)
     except LookupFailed as e:
         return {"lookup_failed": True, "reason": "Wikipedia not reachable (%s)" % e}
-    peak_score = (101 - peak) / 100.0 if peak else 0.0
-    commercial = 0.7 * peak_score + 0.3 * cert
-    # Influence: RS500 rank only (see note above; cover count deferred).
+    if peak is not None and not (1 <= peak <= 100):
+        peak = None  # outside a top-100 chart, a peak says little
     rank = get_rs500_rank(mbid, artist, title)
-    influence = (501 - rank) / 500.0 if rank else 0.0
-    # Relevance: pageviews (trailing 12 months) + YouTube-derived reach.
-    pv_score = _log_scale(views, 6.0)  # log10(1M)=6
-    yt_score = _log_scale(streams_per_year, 7.0) if streams_per_year else 0.0
-    relevance = 0.5 * pv_score + 0.5 * yt_score
-    prominence = 0.40 * commercial + 0.30 * influence + 0.30 * relevance
-    # Map the composite back to the existing log scale (Z=0 at 40,000 streams/yr,
-    # which is Prominence ~0.5): log10(streams) = 4.6 + (Prominence - 0.5) * 6.
-    equiv_streams = int(10 ** (4.6 + (prominence - 0.5) * 6))
-    parts = []
-    if peak:
-        parts.append("chart peak #%d (%s)" % (peak, chart_name or ""))
-    if rank:
-        parts.append("RS500 #%d" % rank)
+    listens = get_listenbrainz_listens(artist, title)
+
+    ests, weights, parts = [], [], []
+    if listens and listens >= LB_MIN:
+        ests.append(math.log10(listens * LB_SCALE)); weights.append(1.0)
+        parts.append("%s ListenBrainz listens" % format(listens, ","))
     if views:
+        ests.append(math.log10(views * PV_SCALE)); weights.append(0.8)
         parts.append("~%d Wikipedia views/mo" % views)
+    if streams_per_year:
+        ests.append(math.log10(max(1, streams_per_year))); weights.append(1.0)
+        parts.append("~%s YouTube views/yr" % format(int(streams_per_year), ","))
+    base = sum(e * w for e, w in zip(ests, weights)) / sum(weights) if weights else None
+
+    floors = []
+    if peak:
+        floors.append(5.0 + 2.0 * (101 - peak) / 100 + 0.3 * cert)
+        parts.insert(0, "chart peak #%d (%s)" % (peak, chart_name or ""))
+    elif cert:
+        floors.append(5.5 + cert)
+    if cert:
+        parts.append("certified (%.2f)" % cert)
+    if rank:
+        floors.append(6.5 + (501 - rank) / 500.0)
+        parts.append("RS500 #%d" % rank)
+
+    candidates = ([base] if base is not None else []) + floors
+    est = max(candidates) if candidates else 2.0
+    floor_won = bool(floors) and (base is None or max(floors) > base)
+
+    commercial = 0.7 * ((101 - peak) / 100.0 if peak else 0.0) + 0.3 * cert
+    influence = (501 - rank) / 500.0 if rank else 0.0
+    relevance = min(1.0, max(0.0, (base - 1) / 8)) if base is not None else 0.0
+    # Same 0-1 scale as before: Prominence 0.5 is Z=0 (40,000 streams/yr).
+    prominence = min(1.0, max(0.0, 0.5 + (est - 4.6) / 6))
+    breakdown = "; ".join(parts) if parts else "no chart/canon/listening signal found"
+    if floor_won:
+        breakdown += " (held up by its chart/canon floor)"
     return {
         "lookup_failed": False,
         "commercial": round(commercial, 3),
         "influence": round(influence, 3),
         "relevance": round(relevance, 3),
         "prominence": round(prominence, 3),
-        "streams_per_year": equiv_streams,
-        "breakdown": "; ".join(parts) if parts else "no chart/canon/pageview signal found",
+        "streams_per_year": int(round(10 ** est)),
+        "signals": len(ests) + len(floors),
+        "breakdown": breakdown,
     }

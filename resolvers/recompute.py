@@ -126,12 +126,7 @@ def place_track(artist, title, bpm_hint=None, date_hint=None):
     # equivalent streams/yr on the existing log scale so the viewer
     # and the 2D baseline keep working unchanged.
     pop = resolve_popularity(artist, title, chrono["date"])
-    yt_streams = pop["streams_per_year"]
-    if yt_streams is None:
-        yt_streams = 40000
-        pop = {"streams_per_year": 40000,
-               "confidence": "low (no reach found; placed at Z=0 as a flagged guess)",
-               "provenance": "none (guess)"}
+    yt_streams = pop["streams_per_year"]  # None if YouTube had nothing
     prom = resolve_prominence(artist, title, mbid=chrono.get("mbid"),
                               streams_per_year=yt_streams)
     if prom.get("lookup_failed"):
@@ -192,7 +187,7 @@ def recompute_all():
                 mbid = None
         # YouTube reach (a Relevance input), using the stored date for the age.
         pop = resolve_popularity(t["artist"], t["title"], t["date"])
-        yt_streams = pop["streams_per_year"] or 40000
+        yt_streams = pop["streams_per_year"]  # None if YouTube had nothing
         prom = resolve_prominence(t["artist"], t["title"], mbid=mbid,
                                   streams_per_year=yt_streams)
         if prom.get("lookup_failed"):
