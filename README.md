@@ -20,14 +20,15 @@ Every day all tracks move dynamically. The daily engine re-runs the three resolv
 
 ## The data
 
-- `data/snapshot-2026-11-20.json` — the first hand-trained snapshot: 20 tracks, each with its date, BPM, popularity estimate, axis pixels, screen position, and confidence/provenance.
+- `data/snapshots/YYYY-MM-DD.json` — one snapshot per day. `2026-11-20.json` is the first hand-trained snapshot: 20 tracks, each with its date, BPM, popularity estimate, axis pixels, screen position, and confidence/provenance. Each daily run adds a new file and never rewrites an earlier one.
+- `data/snapshots/index.json` — the list of snapshot dates. The viewer reads it to load the history.
 - `docs/layout-spec.md` — the full layout spec (V7).
 - `music-map-10-tracks.svg` / `.png` — graph 1, tracks 1-10, numbers on the dots, key on the side.
 - `music-map-20-tracks.svg` / `.png` — graph 2, tracks 1-20, numbers on the dots, key on the side.
 
 ## The site
 
-GitHub Pages serves `index.html`, a real 3D viewer (Three.js). Drag to orbit, scroll to zoom, right-drag to pan. Click a numbered point to see its track. The three planes are drawn in color: blue Chronology, red Tempo, green Popularity. The flat 2D graph is still in the repo (`music-map-20-tracks.png`) and linked from the page.
+GitHub Pages serves `index.html`, a real 3D viewer (Three.js). Drag to orbit, scroll to zoom, right-drag to pan. Click a numbered point to see its track. The timeline under the map scrubs through every daily snapshot, and the play button animates the history: points glide between days and leave trails that fade from the oldest day to today. Only Z (cultural prominence) moves day to day, so trails run front to back. The three planes are drawn in color: blue Chronology, red Tempo, green Popularity. The flat 2D graph is still in the repo (`music-map-20-tracks.png`) and linked from the page.
 
 No paid APIs. MusicBrainz, AcousticBrainz, Wikipedia, and Wikimedia are free with no key. YouTube is read from the public page (yt-dlp).
 
