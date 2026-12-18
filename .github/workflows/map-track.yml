@@ -1,0 +1,71 @@
+name: Map a submitted track
+
+# Runs when a maintainer adds the `map-approved` label to a "Map a track"
+# issue. Only people with triage access can add labels, so nothing reaches
+# the shared map without review. The issue text is passed in an environment
+# variable and parsed in Python; it is never pasted into a shell command.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: snapshot-writes
+  cancel-in-progress: false
+
+jobs:
+  map:
+    if: github.event.label.name == 'map-approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r resolvers/requirements.txt
+      - name: Place the track
+        id: place
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python resolvers/add_from_issue.py > result.json || true
+          cat result.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Map submitted track (issue #${{ github.event.issue.number }})"
+            git pull --rebase
+            git push
+          fi
+      - name: Report back on the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY' > comment.md
+          import json
+          try:
+              r = json.load(open("result.json"))
+          except Exception:
+              r = {"ok": False, "reason": "The mapping step failed; see the workflow log."}
+          if not r.get("ok"):
+              print("Could not map this track: " + r.get("reason", "unknown error"))
+          elif not r.get("added"):
+              print("This track is already on the shared map.")
+          else:
+              print(f"Mapped as point {r['n']}: released {r['date']}, {r['bpm']} BPM, {r['popularity']}. "
+                    "It appears on the site within a few minutes, and the daily update refines its place from here.")
+          PY
+          gh issue comment "$ISSUE" --repo "$REPO" --body-file comment.md
+          if grep -q "^Mapped as point\|already on the shared map" comment.md; then
+            gh issue close "$ISSUE" --repo "$REPO"
+          fi

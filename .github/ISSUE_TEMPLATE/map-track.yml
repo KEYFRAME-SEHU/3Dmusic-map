@@ -1,0 +1,32 @@
+name: Map a track
+description: Add a track to the shared 3D music map. The map page fills this in for you.
+title: "Map: "
+labels: ["map-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for adding a track. A maintainer reviews each request; once it is approved
+        (label `map-approved`), the map places it with the full cascade and it appears for everyone.
+  - type: input
+    id: artist
+    attributes:
+      label: Artist
+    validations:
+      required: true
+  - type: input
+    id: track
+    attributes:
+      label: Track
+    validations:
+      required: true
+  - type: input
+    id: bpm
+    attributes:
+      label: Tempo measured by the map (BPM)
+      description: Filled in by the map page from the 30-second preview. Leave as is.
+  - type: input
+    id: date
+    attributes:
+      label: Release date found by the map (YYYY-MM-DD)
+      description: Filled in by the map page. Leave as is.

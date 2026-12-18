@@ -93,10 +93,18 @@ def _z_pair(streams):
     d = -decades * Z_LOG_PX_PER_DECADE  # negative decades (mainstream) move +d along the unit vector
     return [round(960 + d * ux, 1), round(640 + d * uy, 1)]
 
-def place_track(artist, title):
-    """Run the cascade and return the track dict (not yet saved)."""
+def place_track(artist, title, bpm_hint=None, date_hint=None):
+    """Run the cascade and return the track dict (not yet saved).
+
+    bpm_hint / date_hint come from the browser at submission time (the
+    tempo measured from the 30 s preview, the date the page found). They
+    are used only when the resolvers find nothing, and are flagged."""
     # 1. Chronology.
     chrono = resolve_chronology(artist, title)
+    if chrono["date"] is None and date_hint:
+        chrono = {"date": date_hint, "day_offset": (date.fromisoformat(date_hint) - date(1974, 7, 6)).days,
+                  "confidence": "low (date found by the map page at submission)",
+                  "provenance": "browser submission"}
     if chrono["date"] is None:
         chrono = {"date": date.today().isoformat(), "day_offset": (date.today() - date(1974, 7, 6)).days,
                   "confidence": "low (no date found; placed at today as a flagged guess)",
@@ -104,6 +112,10 @@ def place_track(artist, title):
     # 2. Tempo, confined to the chronology placement. AcousticBrainz uses
     # the MusicBrainz recording ID found in step 1.
     tempo = resolve_tempo(artist, title, mbid=chrono.get("mbid"))
+    if tempo["bpm"] is None and bpm_hint:
+        tempo = {"bpm": int(bpm_hint),
+                 "confidence": "medium-low (measured from the 30 s preview by the map page at submission)",
+                 "provenance": "browser preview analysis"}
     if tempo["bpm"] is None:
         tempo = {"bpm": 120, "confidence": "low (no BPM found; placed at the 120 origin as a flagged guess)",
                  "provenance": "none (guess)"}
@@ -114,14 +126,14 @@ def place_track(artist, title):
     # equivalent streams/yr on the existing log scale so the viewer
     # and the 2D baseline keep working unchanged.
     pop = resolve_popularity(artist, title, chrono["date"])
-    yt_streams = pop["streams_per_year"]
-    if yt_streams is None:
-        yt_streams = 40000
-        pop = {"streams_per_year": 40000,
-               "confidence": "low (no reach found; placed at Z=0 as a flagged guess)",
-               "provenance": "none (guess)"}
+    yt_streams = pop["streams_per_year"]  # None if YouTube had nothing
     prom = resolve_prominence(artist, title, mbid=chrono.get("mbid"),
                               streams_per_year=yt_streams)
+    if prom.get("lookup_failed"):
+        # Place it at Z=0 as a flagged guess; the next daily run fills it in.
+        prom = {"commercial": 0.0, "influence": 0.0, "relevance": 0.0, "prominence": 0.5,
+                "streams_per_year": 40000,
+                "breakdown": "not measured yet (%s); placed at Z=0 as a flagged guess" % prom["reason"]}
     streams = prom["streams_per_year"]
     pop_confidence = ("prominence %.2f (commercial %.2f, influence %.2f, relevance %.2f; %s)"
                       % (prom["prominence"], prom["commercial"], prom["influence"],
@@ -175,9 +187,13 @@ def recompute_all():
                 mbid = None
         # YouTube reach (a Relevance input), using the stored date for the age.
         pop = resolve_popularity(t["artist"], t["title"], t["date"])
-        yt_streams = pop["streams_per_year"] or 40000
+        yt_streams = pop["streams_per_year"]  # None if YouTube had nothing
         prom = resolve_prominence(t["artist"], t["title"], mbid=mbid,
                                   streams_per_year=yt_streams)
+        if prom.get("lookup_failed"):
+            # Unknown is not zero: keep yesterday's place for this track.
+            print("kept previous Z for %s - %s: %s" % (t["artist"], t["title"], prom["reason"]), file=sys.stderr)
+            continue
         streams = prom["streams_per_year"]
         pop_confidence = ("prominence %.2f (commercial %.2f, influence %.2f, relevance %.2f; %s)"
                           % (prom["prominence"], prom["commercial"], prom["influence"],

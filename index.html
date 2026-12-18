@@ -4,24 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3Dmusic-map</title>
+<meta name="description" content="Locate any published track in a 3D map of music: release date, tempo and cultural reach. Fly through it and listen.">
 <style>
-  :root { --accent: #00a8cc; --ink: #111; --muted: #555; --line: #d8d8d2; }
+  :root { --accent: #00a8cc; --ink: #111; --muted: #5b5b56; --line: #d8d8d2; --paper: #f4f4f1; --card: #fffffe; --trail: #d81b60; }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f4f1; color: var(--ink); }
-  header { padding: 28px 32px 0; }
-  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: var(--paper); color: var(--ink); }
+  button, input { font: inherit; }
+  header { padding: 24px 32px 4px; display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: flex-end; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 14px; }
   .brand svg { width: 44px; height: 44px; flex: none; }
-  h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: -0.5px; }
   .tagline { color: var(--muted); font-size: 14px; margin-top: 2px; }
-  header p { margin: 0 0 14px; line-height: 1.55; font-size: 16px; }
-  #viewer { width: 100%; height: 68vh; min-height: 480px; display: block; cursor: grab; touch-action: none; }
+  .axes-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .axes-legend b { font-weight: 600; color: var(--ink); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  /* ---- stage: the 3D view with overlays ---- */
+  .stage { position: relative; margin: 12px 0 0; }
+  #viewer { width: 100%; height: 74vh; min-height: 520px; display: block; cursor: grab; touch-action: none; outline: none; }
   #viewer:active { cursor: grabbing; }
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 32px 0; }
+
+  .finder { position: absolute; top: 16px; left: 32px; width: min(440px, calc(100% - 64px)); z-index: 3; }
+  .finder .box { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 6px 4px 14px; box-shadow: 0 6px 24px rgba(20,20,10,.08); }
+  .finder .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,168,204,.18), 0 6px 24px rgba(20,20,10,.08); }
+  .finder svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+  .finder input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; padding: 10px 0; color: var(--ink); }
+  .finder kbd { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; margin-right: 6px; }
+  #suggest { list-style: none; margin: 6px 0 0; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(20,20,10,.12); max-height: 52vh; overflow: auto; }
+  #suggest:empty { display: none; }
+  #suggest li { display: flex; gap: 12px; align-items: center; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
+  #suggest li[aria-selected="true"], #suggest li:hover { background: #eef7fa; }
+  #suggest img, #suggest .ph { width: 42px; height: 42px; border-radius: 6px; flex: none; object-fit: cover; background: linear-gradient(135deg,#e6e6e0,#d4d4cc); }
+  #suggest .t { font-size: 15px; font-weight: 600; line-height: 1.2; }
+  #suggest .s { font-size: 13px; color: var(--muted); }
+  #suggest .tag { margin-left: auto; font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  #find-status { margin: 8px 4px 0; font-size: 13px; color: var(--muted); min-height: 1em; }
+  #find-status:empty { display: none; }
+  .spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; margin-right: 6px; vertical-align: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card { position: absolute; top: 16px; right: 32px; width: 340px; max-height: calc(100% - 32px); overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,20,10,.12); z-index: 3; }
+  .card[hidden] { display: none; }
+  .card .art { position: relative; aspect-ratio: 16/9; background: linear-gradient(135deg,#e9e9e3,#cfd8d6); overflow: hidden; border-radius: 16px 16px 0 0; }
+  .card .art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.05); }
+  .card .close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.88); cursor: pointer; font-size: 18px; line-height: 1; }
+  .card .num { position: absolute; left: 12px; bottom: 10px; background: rgba(17,17,17,.82); color: #fff; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
+  .card .body { padding: 14px 18px 18px; }
+  .card h2 { margin: 0; font-size: 20px; line-height: 1.2; }
+  .card .by { color: var(--muted); margin: 3px 0 12px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 0 0 12px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .facts .alt { color: var(--muted); font-size: 13px; }
+  .conf { margin: 4px 0 12px; }
+  .conf .row { display: grid; grid-template-columns: 86px 1fr 84px; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; }
+  .conf .bar { height: 6px; border-radius: 999px; background: #ebebe5; overflow: hidden; }
+  .conf .bar i { display: block; height: 100%; border-radius: inherit; }
+  .conf .lvl { color: var(--muted); text-align: right; }
+  .moved { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; color: var(--ink); text-decoration: none; }
+  .btn:hover { border-color: #bdbdb5; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .card details { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .card details p { margin: 6px 0 0; line-height: 1.45; word-break: break-word; }
+  .card .attrib { font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+  .hud { position: absolute; left: 32px; bottom: 14px; z-index: 2; font-size: 12px; color: var(--muted); background: rgba(244,244,241,.85); border-radius: 8px; padding: 6px 10px; pointer-events: none; }
+  .now { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 10px; background: rgba(17,17,17,.86); color: #fff; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 13px; }
+  .now[hidden] { display: none; }
+  .now img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #333; }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .eq i { width: 3px; background: var(--accent); animation: eq 0.9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
+  @keyframes eq { 0%,100% { height: 3px; } 50% { height: 12px; } }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 32px 0; }
   .hint { color: var(--muted); font-size: 14px; }
   .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; }
   .toggle button { border: 0; background: transparent; padding: 8px 16px; font-size: 14px; cursor: pointer; color: var(--ink); }
   .toggle button + button { border-left: 1px solid var(--line); }
   .toggle button.active { background: var(--accent); color: #fff; }
+  #listen[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .timeline { display: flex; align-items: center; gap: 12px; padding: 12px 32px 0; flex-wrap: wrap; }
   .timeline button { border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 38px; height: 38px; font-size: 15px; cursor: pointer; color: var(--ink); flex: none; }
   .timeline button:disabled { opacity: .4; cursor: default; }
@@ -29,27 +94,30 @@
   .timeline input[type=range]:disabled { opacity: .4; }
   #time-label { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; min-width: 96px; }
   #time-note { color: var(--muted); font-size: 13px; flex-basis: 100%; }
-  #track-info { padding: 12px 32px 0; font-size: 15px; min-height: 24px; }
-  #track-info strong { font-size: 16px; }
-  .add-card { margin: 16px 32px 0; padding: 20px 22px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-  .add-card h2 { margin: 0 0 6px; font-size: 19px; }
-  .add-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  .add-card .fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
-  .add-card label { font-size: 13px; color: var(--muted); display: block; }
-  .add-card input { display: block; margin-top: 5px; width: 320px; max-width: 100%; padding: 10px 12px; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; background: #f4f4f1; color: var(--ink); }
-  .add-card input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-  .add-card button[type="submit"] { padding: 11px 22px; font-size: 15px; font-weight: 600; cursor: pointer; border: 0; border-radius: 8px; background: var(--accent); color: #fff; }
-  .add-card button[type="submit"]:hover { filter: brightness(1.07); }
-  #add-status { font-size: 14px; color: var(--muted); }
-  .key { padding: 20px 32px 32px; columns: 3; column-gap: 32px; }
+
+  .about { padding: 18px 32px 0; max-width: 980px; }
+  .about p { margin: 0 0 12px; line-height: 1.55; }
+  details.manual { margin: 8px 32px 0; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  details.manual summary { cursor: pointer; font-weight: 600; }
+  details.manual .fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-top: 12px; }
+  details.manual label { font-size: 13px; color: var(--muted); display: block; }
+  details.manual input { display: block; margin-top: 5px; width: 280px; max-width: 100%; padding: 9px 12px; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  .key { padding: 20px 32px 24px; columns: 3; column-gap: 32px; }
   .key ol { margin: 0; padding-left: 24px; }
-  .key li { margin-bottom: 7px; break-inside: avoid; }
+  .key li { margin-bottom: 7px; break-inside: avoid; cursor: pointer; }
+  .key li:hover { color: var(--accent); }
   .key li.is-new { color: var(--accent); font-weight: 600; }
   .links { padding: 0 32px 16px; font-size: 14px; }
   .links a { color: var(--ink); }
   footer { padding: 0 32px 32px; color: var(--muted); font-size: 14px; }
   @media (max-width: 900px){ .key { columns: 2; } }
-  @media (max-width: 600px){ .key { columns: 1; } header { padding: 20px 20px 0; } .toolbar, .timeline, #track-info, .links, footer { padding-left: 20px; padding-right: 20px; } .add-card { margin-left: 20px; margin-right: 20px; } }
+  @media (max-width: 760px){
+    .card { position: static; width: auto; margin: 12px 20px 0; max-height: none; }
+    .finder { left: 16px; top: 12px; width: calc(100% - 32px); }
+    .hud { display: none; }
+    #viewer { height: 64vh; }
+  }
+  @media (max-width: 600px){ .key { columns: 1; } header { padding: 20px 20px 0; } .toolbar, .timeline, .about, .links, footer, .key { padding-left: 20px; padding-right: 20px; } details.manual { margin-left: 20px; margin-right: 20px; } }
 </style>
 <script type="importmap">
 {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
@@ -61,49 +129,80 @@
     <svg viewBox="0 0 100 100" aria-label="Keyframe logo" role="img"><line x1="27" y1="8" x2="27" y2="92" stroke="#1a1a1a" stroke-width="11"/><line x1="32" y1="50" x2="86" y2="10" stroke="#c9a227" stroke-width="11"/><line x1="32" y1="50" x2="86" y2="90" stroke="#c9a227" stroke-width="11"/></svg>
     <div>
       <h1>3Dmusic-map</h1>
-      <div class="tagline">by Keyframe</div>
+      <div class="tagline">by Keyframe &middot; locate any published track</div>
     </div>
   </div>
-  <p>Every recorded song is one point in a 3D landscape you fly through and listen to. Songs move daily and leave glowing trails. X is chronology (days from July 6, 1974). Y is tempo (BPM, origin 120). Z is popularity, mainstream to underground, era-normalized; Z=0 is about 40,000 streams a year.</p>
-  <p>The guess is the unit of the map. Each track is placed in a cascade, one axis at a time: chronology, then tempo, then culture. Every day the map recomputes, and the trails are the record of it learning.</p>
+  <div class="axes-legend" aria-label="Axes">
+    <span><i class="sw" style="background:#2a6fdb"></i><b>X</b> when it came out</span>
+    <span><i class="sw" style="background:#d43d2a"></i><b>Y</b> tempo (BPM)</span>
+    <span><i class="sw" style="background:#2a9d4a"></i><b>Z</b> mainstream &harr; underground</span>
+  </div>
 </header>
-<canvas id="viewer"></canvas>
+
+<section class="stage">
+  <canvas id="viewer" tabindex="0" aria-label="3D music map. Drag to orbit, scroll to zoom, W A S D to fly."></canvas>
+
+  <div class="finder" role="search">
+    <div class="box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="Locate any track or artist…" aria-label="Locate a track" aria-controls="suggest" aria-autocomplete="list">
+      <kbd>/</kbd>
+    </div>
+    <ul id="suggest" role="listbox" aria-label="Matching tracks"></ul>
+    <div id="find-status" role="status" aria-live="polite"></div>
+  </div>
+
+  <aside class="card" id="card" hidden aria-live="polite"></aside>
+
+  <div class="hud">Drag to orbit &middot; scroll to zoom &middot; <b>W A S D</b> to fly, <b>Q / E</b> down / up, <b>Shift</b> faster</div>
+  <div class="now" id="now" hidden><img id="now-art" alt=""><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="now-text"></span></div>
+</section>
+
 <div class="toolbar">
   <div class="toggle" role="group" aria-label="Show tracks">
     <button type="button" data-filter="all" class="active">All tracks</button>
     <button type="button" data-filter="original">Original 20</button>
-    <button type="button" data-filter="new">New only</button>
+    <button type="button" data-filter="new">Yours</button>
   </div>
-  <span class="hint">Drag to orbit. Scroll to zoom. Right-drag to pan. Click a numbered point to see the track. Press play to watch the songs move.</span>
+  <button type="button" class="btn" id="listen" aria-pressed="false" title="Play the song nearest the centre of the view as you move">&#127911; Listen while you fly</button>
+  <span class="hint">Click a point, or a name in the list below, to open it.</span>
 </div>
+
 <div class="timeline" aria-label="Time">
   <button type="button" id="play" aria-label="Play the map's history">&#9654;</button>
   <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" aria-label="Snapshot date">
   <span id="time-label"></span>
   <span id="time-note"></span>
 </div>
-<div id="track-info">Click a point to see its track.</div>
-<form id="add-track" class="add-card">
-  <h2>Add a track to the map</h2>
-  <p>Type a track and an artist. It maps right here, instantly, no sign-in. The date comes from MusicBrainz, the BPM from AcousticBrainz when it has it. The reach is a flagged guess for now; the daily update refines it.</p>
-  <div class="fields">
+
+<div class="about">
+  <p>Every recorded song is one point in a 3D landscape you fly through and listen to. <b>X</b> is chronology, days from July 6, 1974 (the first disco #1). <b>Y</b> is tempo in BPM, crossing at 120. <b>Z</b> is cultural prominence, mainstream in front, underground deep; Z=0 is about 40,000 streams a year.</p>
+  <p>The guess is the unit of the map. Search for any track and it is placed live, one axis at a time: the first release date from MusicBrainz, the tempo measured from the 30-second preview right in your browser, the reach from ListenBrainz listening data. The glow around each point is how unsure the map still is. Every day the shared map recomputes, and the trails are the record of it learning.</p>
+</div>
+
+<details class="manual">
+  <summary>Can't find it? Add a track by hand</summary>
+  <form id="add-track" class="fields">
     <label>Track name<input id="track-title" type="text" required></label>
     <label>Artist<input id="track-artist" type="text" required></label>
-    <button type="submit">Map this track</button>
-    <span id="add-status"></span>
-  </div>
-</form>
-<div class="key">
-  <ol id="track-key"></ol>
-</div>
-<div class="links"><a href="music-map-20-tracks.png">Flat 2D graph (20 tracks, PNG)</a> &middot; <a href="docs/layout-spec.md">Layout spec</a></div>
-<footer>Snapshot <span id="snapshot-date"></span>. Hand-trained, curator-checked. Built with MusicBrainz, AcousticBrainz, Wikipedia, and YouTube. No paid APIs.</footer>
+    <button type="submit" class="btn primary">Map this track</button>
+    <span id="add-status" class="hint"></span>
+  </form>
+</details>
+
+<div class="key"><ol id="track-key"></ol></div>
+<div class="links"><a href="music-map-20-tracks.png">Flat 2D graph (20 tracks, PNG)</a> &middot; <a href="docs/layout-spec.md">Layout spec</a> &middot; <a href="https://github.com/KEYFRAME-SEHU/3Dmusic-map">Source</a></div>
+<footer>Snapshot <span id="snapshot-date"></span>. Hand-trained, curator-checked. Built with MusicBrainz, ListenBrainz, Wikipedia, YouTube and Apple's iTunes Search previews. No paid APIs.</footer>
+
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { search, findOnITunes, placeTrack, keyOf, cleanTitle, measureTempo } from './js/locate.js';
+
+const REPO = 'KEYFRAME-SEHU/3Dmusic-map';
 
 // ---------- coordinate mapping ----------
 // X: chronology. day_offset (days from Jul 6, 1974) * 0.005
@@ -120,18 +219,12 @@ function bpmToY(bpm){
   const table = bpm <= 120 ? Y_SLOW : Y_FAST;
   for(let i=0;i<table.length-1;i++){
     const [b0,y0]=table[i], [b1,y1]=table[i+1];
-    if(bpm>=b0 && bpm<=b1){
-      const f=(bpm-b0)/(b1-b0);
-      return y0 + f*(y1-y0);
-    }
+    if(bpm>=b0 && bpm<=b1){ return y0 + (bpm-b0)/(b1-b0)*(y1-y0); }
   }
   return bpm < 0 ? -50 : 50;
 }
 function trackToVec3(t){
-  const x = t.day_offset * X_SCALE;
-  const y = bpmToY(t.bpm);
-  const z = (Z_MID_LOG - Math.log10(t.streams_per_year)) * Z_SCALE;
-  return new THREE.Vector3(x, y, z);
+  return new THREE.Vector3(t.day_offset * X_SCALE, bpmToY(t.bpm), (Z_MID_LOG - Math.log10(Math.max(1, t.streams_per_year))) * Z_SCALE);
 }
 
 // ---------- scene ----------
@@ -139,7 +232,9 @@ const canvas = document.getElementById('viewer');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf4f4f1);
+const BG = new THREE.Color(0xf4f4f1);
+scene.background = BG;
+scene.fog = new THREE.Fog(0xf4f4f1, 160, 420);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
 camera.position.set(120, 60, 140);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -152,80 +247,63 @@ function resize(){
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  for(const e of (window.__trailEntries || [])) e.trail.material.resolution.set(w, h);
+  for(const e of trackEntries) e.trail.material.resolution.set(w, h);
 }
-window.addEventListener('resize', resize);
-resize();
 
 // ---------- helpers ----------
 function makeLabel(text, size=28, color='#111'){
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
   ctx.font = size + 'px system-ui, sans-serif';
-  const w = Math.ceil(ctx.measureText(text).width) + 16;
-  c.width = w; c.height = size + 16;
+  c.width = Math.ceil(ctx.measureText(text).width) + 16; c.height = size + 16;
   const ctx2 = c.getContext('2d');
   ctx2.font = size + 'px system-ui, sans-serif';
-  ctx2.fillStyle = color;
-  ctx2.textBaseline = 'middle';
+  ctx2.fillStyle = color; ctx2.textBaseline = 'middle';
   ctx2.fillText(text, 8, c.height/2);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sp = new THREE.Sprite(mat);
-  const s = 0.055;
-  sp.scale.set(c.width*s, c.height*s, 1);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(c.width*0.055, c.height*0.055, 1);
   return sp;
 }
 function line(points, color, opacity=1){
   const g = new THREE.BufferGeometry().setFromPoints(points);
-  const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
-  return new THREE.Line(g, m);
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
 }
 function gridOnPlane(color, fixedAxis, fixedVal, aMin, aMax, bMin, bMax, step){
   const pts = [];
-  for(let a=aMin; a<=aMax+0.001; a+=step){
-    const p1={}, p2={};
-    p1[fixedAxis]=fixedVal; p2[fixedAxis]=fixedVal;
-    if(fixedAxis==='z'){ p1.x=a; p1.y=bMin; p2.x=a; p2.y=bMax; }
-    else if(fixedAxis==='y'){ p1.x=a; p1.z=bMin; p2.x=a; p2.z=bMax; }
-    else { p1.y=a; p1.z=bMin; p2.y=a; p2.z=bMax; }
-    pts.push(new THREE.Vector3(p1.x||0, p1.y||0, p1.z||0), new THREE.Vector3(p2.x||0, p2.y||0, p2.z||0));
-  }
-  for(let b=bMin; b<=bMax+0.001; b+=step){
-    const p1={}, p2={};
-    p1[fixedAxis]=fixedVal; p2[fixedAxis]=fixedVal;
-    if(fixedAxis==='z'){ p1.x=aMin; p1.y=b; p2.x=aMax; p2.y=b; }
-    else if(fixedAxis==='y'){ p1.x=aMin; p1.z=b; p2.x=aMax; p2.z=b; }
-    else { p1.y=aMin; p1.z=b; p2.y=aMax; p2.z=b; }
-    pts.push(new THREE.Vector3(p1.x||0, p1.y||0, p1.z||0), new THREE.Vector3(p2.x||0, p2.y||0, p2.z||0));
-  }
+  const P = (a, b) => fixedAxis==='z' ? new THREE.Vector3(a, b, fixedVal) : fixedAxis==='y' ? new THREE.Vector3(a, fixedVal, b) : new THREE.Vector3(fixedVal, a, b);
+  for(let a=aMin; a<=aMax+0.001; a+=step) pts.push(P(a, bMin), P(a, bMax));
+  for(let b=bMin; b<=bMax+0.001; b+=step) pts.push(P(aMin, b), P(aMax, b));
   const g = new THREE.BufferGeometry().setFromPoints(pts);
-  const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28 });
-  return new THREE.LineSegments(g, m);
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28 }));
 }
+// A soft round glow texture for halos and the selection ring.
+function radialTexture(inner, outer, ring=false){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if(ring){
+    g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI*2); g.stroke();
+  } else {
+    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, inner); grd.addColorStop(0.45, outer); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const HALO_TEX = radialTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0.35)');
+const RING_TEX = radialTexture(null, null, true);
 
 // ---------- axes and planes ----------
-// Extents: X -20..95, Y -50..50, Z -55..25. Floor is y=-50.
 const X_MIN=-20, X_MAX=95, Y_MIN=-50, Y_MAX=50, Z_MIN=-55, Z_MAX=25;
-// Planes: blue XY (Chronology x Tempo) at z=0; red YZ (Tempo x Popularity) at x=0; green XZ floor (Chronology x Popularity) at y=-50.
 scene.add(gridOnPlane(0x2a6fdb, 'z', 0, X_MIN, X_MAX, Y_MIN, Y_MAX, 10));
 scene.add(gridOnPlane(0xd43d2a, 'x', 0, Y_MIN, Y_MAX, Z_MIN, Z_MAX, 10));
 scene.add(gridOnPlane(0x2a9d4a, 'y', Y_MIN, X_MIN, X_MAX, Z_MIN, Z_MAX, 10));
-// Axes (thicker, dark)
 scene.add(line([new THREE.Vector3(X_MIN,0,0), new THREE.Vector3(X_MAX,0,0)], 0x111111, 0.9));
 scene.add(line([new THREE.Vector3(0,Y_MIN,0), new THREE.Vector3(0,Y_MAX,0)], 0x111111, 0.9));
 scene.add(line([new THREE.Vector3(0,0,Z_MIN), new THREE.Vector3(0,0,Z_MAX)], 0x111111, 0.9));
-// Floor edge
 scene.add(line([new THREE.Vector3(X_MIN,Y_MIN,0), new THREE.Vector3(X_MAX,Y_MIN,0)], 0x111111, 0.5));
-
-// ---------- axis labels ----------
-function addLabel(text, x, y, z, size=28){
-  const sp = makeLabel(text, size);
-  sp.position.set(x, y, z);
-  scene.add(sp);
-  return sp;
-}
+function addLabel(text, x, y, z, size=28){ const sp = makeLabel(text, size); sp.position.set(x, y, z); scene.add(sp); return sp; }
 addLabel('Chronology (X)', 92, 4, 0);
 addLabel('today', 96, 3, -6, 24);
 addLabel('before 1974', -18, 3, 6, 24);
@@ -234,74 +312,82 @@ addLabel('120 BPM (0,0,0)', 6, 4, -4, 24);
 addLabel('mainstream (Z)', 4, 4, -56, 24);
 addLabel('underground', -4, -46, 26, 24);
 addLabel('0', -4, -50, 0, 24);
-// Y ticks
-[[0,'0'],[60,'60'],[90,'90'],[140,'140'],[175,'175'],[250,'250'],[500,'500'],[1000,'1000']].forEach(([bpm,lab])=>{
-  addLabel(lab, -5, bpmToY(bpm), 0, 22);
-});
-// Z ticks
-[[200,'200 streams'],[40000,'40,000 streams'],[8500000,'8.5M streams']].forEach(([s,lab])=>{
-  const z = (Z_MID_LOG - Math.log10(s)) * Z_SCALE;
-  addLabel(lab, 4, 2, z, 22);
-});
-// X ticks (years)
-[[1947,-10000],[1988,5000],[2001,10000],[2015,15000]].forEach(([yr, d])=>{
-  addLabel(String(yr), d*X_SCALE, -4, 0, 22);
-});
+[[60,'60'],[90,'90'],[140,'140'],[175,'175'],[250,'250'],[500,'500'],[1000,'1000']].forEach(([bpm,lab]) => addLabel(lab, -5, bpmToY(bpm), 0, 22));
+[[200,'200 streams'],[40000,'40,000 streams'],[8500000,'8.5M streams']].forEach(([s,lab]) => addLabel(lab, 4, 2, (Z_MID_LOG - Math.log10(s)) * Z_SCALE, 22));
+[[1947,-10000],[1988,5000],[2001,10000],[2015,15000]].forEach(([yr, d]) => addLabel(String(yr), d*X_SCALE, -4, 0, 22));
+// The now-line: the leading edge of chronology is always today.
+const todayX = Math.round((Date.now() - Date.UTC(1974,6,6)) / 86400000) * X_SCALE;
+scene.add(line([new THREE.Vector3(todayX, Y_MIN, Z_MIN), new THREE.Vector3(todayX, Y_MIN, Z_MAX)], ACCENT, 0.6));
+scene.add(line([new THREE.Vector3(todayX, Y_MIN, 0), new THREE.Vector3(todayX, Y_MAX, 0)], ACCENT, 0.35));
+
+// ---------- uncertainty ----------
+// Each axis has a confidence level; the halo grows with the average doubt.
+const LEVEL_DOUBT = { high: 0.1, medium: 0.4, 'medium-low': 0.55, low: 0.8 };
+function level(text){
+  const s = (text || '').toLowerCase();
+  if(/hand-trained|curator|high/.test(s)) return 'high';
+  if(/medium-low/.test(s)) return 'medium-low';
+  if(/medium|prominence|musicbrainz|acousticbrainz/.test(s)) return 'medium';
+  if(/low|guess/.test(s)) return 'low';
+  return 'medium';
+}
+function confLevels(t){
+  if(t.conf) return t.conf;
+  const s = t.confidence || '';
+  const part = k => { const m = s.match(new RegExp('(?:^|; )' + k + ':\\s*([^;]*)')); return m ? m[1] : ''; };
+  return { chrono: level(part('chrono')), tempo: level(part('tempo')), culture: level(part('culture')) };
+}
+function doubt(t){
+  const c = confLevels(t);
+  return (LEVEL_DOUBT[c.chrono] + LEVEL_DOUBT[c.tempo] + LEVEL_DOUBT[c.culture]) / 3;
+}
 
 // ---------- tracks, history and trails ----------
-// One snapshot per day lives in data/snapshots/YYYY-MM-DD.json, listed in
-// data/snapshots/index.json. Each track's trail is its position on every
-// day on file. Only Z (cultural prominence) moves day to day; the date and
-// BPM are stable, so trails run front-to-back along the Z axis.
-const BG = new THREE.Color(0xf4f4f1);
 const points = [];
-const infoEl = document.getElementById('track-info');
 const keyOl = document.getElementById('track-key');
 let nextN = 1;
 let currentFilter = 'all';
-let dates = [];          // snapshot dates, oldest first
-let timeT = 0;           // fractional index into dates
-// Each entry: { group, mesh, num, plumb, trail, li, track, history }
-// history: one { pos, track } per snapshot index, or null where the track is absent.
+let dates = [];
+let timeT = 0;
 const trackEntries = [];
-window.__trailEntries = trackEntries;
+const byKey = new Map();
+let selected = null;
+resize();
+window.addEventListener('resize', resize);
 
-function trackKey(t){ return normName(t.artist) + '|' + normName(t.title); }
+const selRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: RING_TEX, color: ACCENT, transparent: true, depthTest: false }));
+selRing.visible = false; scene.add(selRing);
 
 function addTrackToScene(t, group, history){
   const li = document.createElement('li');
-  li.textContent = t.artist + ', ' + t.title + ' (' + t.date.slice(0,4) + ', ' + t.bpm + ' BPM, ' + t.popularity + ')';
+  li.textContent = t.artist + ', ' + t.title + ' (' + t.date.slice(0,4) + ', ' + t.bpm + ' BPM)';
   if(group === 'new') li.classList.add('is-new');
   keyOl.appendChild(li);
-  const pos = trackToVec3(t);
   const color = group === 'new' ? ACCENT : INK;
-  const geo = new THREE.SphereGeometry(1.4, 24, 24);
-  const mat = new THREE.MeshBasicMaterial({ color });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.copy(pos);
-  mesh.userData.track = t;
-  mesh.userData.group = group;
-  scene.add(mesh);
-  points.push(mesh);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.4, 24, 24), new THREE.MeshBasicMaterial({ color }));
+  scene.add(mesh); points.push(mesh);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_TEX, color: group === 'new' ? ACCENT : 0x8a8a80, transparent: true, opacity: 0.7, depthWrite: false }));
+  const r = 4 + 14 * doubt(t);
+  halo.scale.set(r, r, 1);
+  scene.add(halo);
   const num = makeLabel(String(t.n), 30, group === 'new' ? '#00a8cc' : '#1a1a1a');
-  num.position.set(pos.x, pos.y + 3.2, pos.z);
   scene.add(num);
-  const plumb = line([pos.clone(), new THREE.Vector3(pos.x, Y_MIN, pos.z)], color, 0.25);
+  const plumb = line([new THREE.Vector3(), new THREE.Vector3()], color, 0.25);
   scene.add(plumb);
   const trailMat = new LineMaterial({ linewidth: 4.5, vertexColors: true, transparent: true, depthWrite: false });
   trailMat.resolution.set(canvas.clientWidth, canvas.clientHeight);
   const trail = new Line2(new LineGeometry(), trailMat);
-  trail.visible = false;
-  scene.add(trail);
-  const entry = { group, mesh, num, plumb, trail, li, track: t, history: history || null, color: new THREE.Color(group === 'new' ? 0x00a8cc : 0xd81b60) };
-  trackEntries.push(entry);
+  trail.visible = false; scene.add(trail);
+  const entry = { group, mesh, halo, num, plumb, trail, li, track: t, history: history || null, color: new THREE.Color(group === 'new' ? 0x00a8cc : 0xd81b60) };
+  entry.key = keyOf(t.artist, t.title);
+  trackEntries.push(entry); byKey.set(entry.key, entry);
   mesh.userData.entry = entry;
+  li.addEventListener('click', () => selectEntry(entry, true));
   placeEntry(entry);
-  applyFilter();
-  return mesh;
+  syncVisibility(entry);
+  return entry;
 }
 
-// Where an entry sits at fractional time t, and the trail points behind it.
 function placeEntry(e){
   let pos = null;
   const trailPts = [];
@@ -311,25 +397,25 @@ function placeEntry(e){
     const a = e.history[i0], b = e.history[i1];
     if(a && b && f > 0){ pos = a.pos.clone().lerp(b.pos, f); trailPts.push(pos); }
     else if(a){ pos = a.pos.clone(); }
-    else if(b && f > 0.5){ pos = b.pos.clone(); } // a track that joins on the next day fades in near it
+    else if(b && f > 0.5){ pos = b.pos.clone(); }
   } else {
-    pos = trackToVec3(e.track); // visitor tracks have no history yet
+    pos = trackToVec3(e.track);
   }
   e.present = !!pos;
-  if(!pos) { syncVisibility(e); return; }
+  if(!pos){ syncVisibility(e); return; }
+  e.pos = pos;
   e.mesh.position.copy(pos);
+  e.halo.position.copy(pos);
   e.num.position.set(pos.x, pos.y + 3.2, pos.z);
   const pp = e.plumb.geometry.attributes.position;
   pp.setXYZ(0, pos.x, pos.y, pos.z); pp.setXYZ(1, pos.x, Y_MIN, pos.z); pp.needsUpdate = true;
-  // Trail: drop consecutive duplicates; fade from the background (oldest) to bright (now).
   const pts = trailPts.filter((p, i) => i === 0 || p.distanceToSquared(trailPts[i-1]) > 1e-6);
   e.hasTrail = pts.length >= 2;
   if(e.hasTrail){
     const posArr = [], colArr = [], c = new THREE.Color();
     pts.forEach((p, i) => {
       posArr.push(p.x, p.y, p.z);
-      const k = Math.pow(i / (pts.length - 1), 1.6);
-      c.copy(BG).lerp(e.color, 0.3 + 0.7 * k);
+      c.copy(BG).lerp(e.color, 0.3 + 0.7 * Math.pow(i / (pts.length - 1), 1.6));
       colArr.push(c.r, c.g, c.b);
     });
     e.trail.geometry.dispose();
@@ -343,13 +429,13 @@ function placeEntry(e){
 function syncVisibility(e){
   const show = (currentFilter === 'all' || e.group === currentFilter);
   const here = show && e.present !== false;
-  e.mesh.visible = here; e.num.visible = here; e.plumb.visible = here;
+  e.mesh.visible = here; e.num.visible = here; e.plumb.visible = here; e.halo.visible = here;
   e.trail.visible = here && !!e.hasTrail;
   e.li.style.display = show ? '' : 'none';
 }
 function applyFilter(){ trackEntries.forEach(syncVisibility); }
 function setTime(t){
-  timeT = Math.max(0, Math.min(t, dates.length - 1));
+  timeT = Math.max(0, Math.min(t, Math.max(0, dates.length - 1)));
   trackEntries.forEach(placeEntry);
   const d = dates[Math.round(timeT)] || '';
   document.getElementById('time-label').textContent = d;
@@ -383,14 +469,382 @@ function stopPlay(){
 }
 function stepPlay(now){
   if(!playing) return;
-  // Whole history plays in 4-20 seconds, whatever its length.
   const seconds = Math.min(20, Math.max(4, dates.length * 0.25));
   const dt = (now - lastFrame) / 1000; lastFrame = now;
   const t = timeT + dt * (dates.length - 1) / seconds;
-  if(t >= dates.length - 1){ setTime(dates.length - 1); stopPlay(); }
-  else setTime(t);
+  if(t >= dates.length - 1){ setTime(dates.length - 1); stopPlay(); } else setTime(t);
 }
 
+// ---------- camera flight ----------
+let flight = null;
+function flyTo(pos, distance = 70){
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if(dir.lengthSq() < 0.5) dir.set(0.5, 0.35, 0.8).normalize();
+  flight = {
+    t0: performance.now(), dur: 1300,
+    fromT: controls.target.clone(), toT: pos.clone(),
+    fromP: camera.position.clone(), toP: pos.clone().add(dir.multiplyScalar(distance)),
+  };
+}
+function stepFlight(now){
+  if(!flight) return;
+  let k = Math.min(1, (now - flight.t0) / flight.dur);
+  const e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+  controls.target.lerpVectors(flight.fromT, flight.toT, e);
+  // Arc upward a little mid-flight, so long moves read as travel.
+  const lift = Math.sin(Math.PI * e) * Math.min(30, flight.fromT.distanceTo(flight.toT) * 0.25);
+  camera.position.lerpVectors(flight.fromP, flight.toP, e).add(new THREE.Vector3(0, lift, 0));
+  if(k >= 1) flight = null;
+}
+
+// ---------- fly with the keyboard ----------
+const keys = new Set();
+const typing = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+window.addEventListener('keydown', e => {
+  if(e.key === '/' && !typing(document.activeElement)){ e.preventDefault(); findInput.focus(); return; }
+  if(typing(e.target)) return;
+  const k = e.key.toLowerCase();
+  if('wasdqe'.includes(k) && k.length === 1){ keys.add(k); flight = null; e.preventDefault(); }
+  if(e.key === 'Shift') keys.add('shift');
+  if(e.key === 'Escape') closeCard();
+});
+window.addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if(e.key === 'Shift') keys.delete('shift'); });
+window.addEventListener('blur', () => keys.clear());
+function stepKeys(dt){
+  if(!keys.size || (keys.size === 1 && keys.has('shift'))) return;
+  const speed = (keys.has('shift') ? 90 : 30) * dt;
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+  const move = new THREE.Vector3();
+  if(keys.has('w')) move.add(fwd);
+  if(keys.has('s')) move.sub(fwd);
+  if(keys.has('d')) move.add(right);
+  if(keys.has('a')) move.sub(right);
+  if(keys.has('e')) move.y += 1;
+  if(keys.has('q')) move.y -= 1;
+  if(move.lengthSq() === 0) return;
+  move.normalize().multiplyScalar(speed);
+  camera.position.add(move); controls.target.add(move);
+}
+
+// ---------- media: artwork and previews (iTunes), cached ----------
+const MEDIA_KEY = '3dmusic-media';
+let mediaCache = {};
+try { mediaCache = JSON.parse(localStorage.getItem(MEDIA_KEY) || '{}'); } catch(e) {}
+const mediaJobs = new Map();
+function ensureMedia(entry){
+  const t = entry.track;
+  if(t.previewUrl || t.artwork) return Promise.resolve(t);
+  if(entry.key in mediaCache) return Promise.resolve(Object.assign(t, mediaCache[entry.key] || {}));
+  if(!mediaJobs.has(entry.key)){
+    mediaJobs.set(entry.key, findOnITunes(t.artist, t.title).then(h => {
+      const m = h ? { previewUrl: h.previewUrl, artwork: h.artwork, itunesUrl: h.itunesUrl } : null;
+      mediaCache[entry.key] = m;
+      try { localStorage.setItem(MEDIA_KEY, JSON.stringify(mediaCache)); } catch(e) {}
+      return Object.assign(t, m || {});
+    }));
+  }
+  return mediaJobs.get(entry.key);
+}
+
+// ---------- audio: one preview at a time, crossfaded ----------
+const decks = [new Audio(), new Audio()];
+decks.forEach(a => { a.preload = 'auto'; a.loop = true; a.volume = 0; });
+let deck = 0, playingKey = null, fadeRaf = null;
+const nowEl = document.getElementById('now'), nowText = document.getElementById('now-text'), nowArt = document.getElementById('now-art');
+function playPreview(entry){
+  const t = entry.track;
+  if(!t.previewUrl){ return false; }
+  if(playingKey === entry.key) return true;
+  const next = decks[1 - deck], prev = decks[deck];
+  next.src = t.previewUrl; next.currentTime = 0; next.volume = 0;
+  next.play().catch(() => {});
+  deck = 1 - deck; playingKey = entry.key;
+  crossfade(prev, next);
+  nowEl.hidden = false;
+  nowText.textContent = t.artist + ' \u2014 ' + t.title;
+  if(t.artwork){ nowArt.onerror = () => { nowArt.style.visibility = 'hidden'; }; nowArt.src = t.artwork; nowArt.style.visibility = ''; } else nowArt.style.visibility = 'hidden';
+  refreshPlayButton();
+  return true;
+}
+function stopAudio(){
+  playingKey = null;
+  crossfade(decks[deck], null);
+  nowEl.hidden = true;
+  refreshPlayButton();
+}
+function crossfade(out, inn){
+  cancelAnimationFrame(fadeRaf);
+  const t0 = performance.now(), dur = 700;
+  const v0 = out ? out.volume : 0;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    if(out){ out.volume = v0 * (1 - k); }
+    if(inn){ inn.volume = 0.85 * k; }
+    if(k < 1) fadeRaf = requestAnimationFrame(step);
+    else if(out){ out.pause(); }
+  };
+  fadeRaf = requestAnimationFrame(step);
+}
+
+// Listen while you fly: the song nearest the centre of the view plays.
+const listenBtn = document.getElementById('listen');
+let listening = false, lastProbe = 0;
+listenBtn.addEventListener('click', () => {
+  listening = !listening;
+  listenBtn.setAttribute('aria-pressed', String(listening));
+  if(!listening) stopAudio(); else lastProbe = 0;
+});
+function probeListening(now){
+  if(!listening || now - lastProbe < 450) return;
+  lastProbe = now;
+  let best = null, bestD = 22;
+  for(const e of trackEntries){
+    if(!e.mesh.visible) continue;
+    const d = e.pos.distanceTo(controls.target);
+    if(d < bestD){ best = e; bestD = d; }
+  }
+  if(!best){ if(playingKey) stopAudio(); return; }
+  if(best.key === playingKey) return;
+  ensureMedia(best).then(() => { if(listening) playPreview(best); });
+}
+
+// ---------- the track card ----------
+const card = document.getElementById('card');
+let playBtnCard = null;
+function refreshPlayButton(){
+  if(!playBtnCard || !selected) return;
+  const on = playingKey === selected.key;
+  playBtnCard.textContent = on ? '\u275a\u275a Pause' : '\u25b6 Play preview';
+}
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(k === 'class') n.className = v; else if(k.startsWith('on')) n.addEventListener(k.slice(2), v); else if(v != null) n.setAttribute(k, v);
+  }
+  for(const k of kids) if(k != null) n.append(k);
+  return n;
+}
+const LEVEL_PCT = { high: 92, medium: 62, 'medium-low': 45, low: 22 };
+const LEVEL_COLOR = { high: '#2a9d4a', medium: '#00a8cc', 'medium-low': '#c9a227', low: '#d43d2a' };
+function fmtStreams(n){
+  if(n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if(n >= 1e3) return Math.round(n/1e3) + 'K';
+  return String(Math.round(n));
+}
+function renderCard(entry){
+  const t = entry.track, c = confLevels(t);
+  card.textContent = '';
+  const art = el('div', { class: 'art' },
+    t.artwork ? el('img', { src: t.artwork, alt: '', onerror: ev => ev.target.remove() }) : null,
+    el('span', { class: 'num' }, '#' + t.n + (entry.group === 'new' ? ' \u00b7 yours' : '')),
+    el('button', { class: 'close', 'aria-label': 'Close', onclick: closeCard }, '\u00d7'));
+  const alts = (t.bpm_alternates || []).length ? el('span', { class: 'alt' }, ' \u00b7 also heard as ' + t.bpm_alternates.join(' / ')) : null;
+  const facts = el('dl', { class: 'facts' },
+    el('dt', {}, 'Released'), el('dd', {}, t.date + ' (' + (t.day_offset >= 0 ? '+' : '') + t.day_offset.toLocaleString() + ' days)'),
+    el('dt', {}, 'Tempo'), el('dd', {}, t.bpm + ' BPM', alts),
+    el('dt', {}, 'Reach'), el('dd', {}, '~' + fmtStreams(t.streams_per_year) + ' streams/yr ' + (t.streams_per_year >= 40000 ? '(mainstream side)' : '(underground side)')));
+  const conf = el('div', { class: 'conf', 'aria-label': 'How sure the map is' },
+    ...[['Chronology', c.chrono], ['Tempo', c.tempo], ['Culture', c.culture]].map(([name, lv]) =>
+      el('div', { class: 'row' }, el('span', {}, name),
+        el('span', { class: 'bar' }, el('i', { style: 'width:' + LEVEL_PCT[lv] + '%;background:' + LEVEL_COLOR[lv] })),
+        el('span', { class: 'lvl' }, lv))));
+  let moved = null;
+  if(entry.history){
+    const seen = entry.history.filter(Boolean);
+    if(seen.length >= 2){
+      const first = seen[0].track.streams_per_year, last = seen[seen.length - 1].track.streams_per_year;
+      const dec = Math.log10(last / first);
+      const dir = Math.abs(dec) < 0.005 ? 'held its place' : (dec > 0 ? 'moved toward mainstream' : 'moved toward underground');
+      moved = el('p', { class: 'moved' }, 'Over ' + seen.length + ' days it ' + dir + ' (' + fmtStreams(first) + ' \u2192 ' + fmtStreams(last) + ' streams/yr).');
+    }
+  }
+  playBtnCard = el('button', { class: 'btn primary', type: 'button', onclick: () => {
+    if(playingKey === entry.key){ stopAudio(); return; }
+    if(!playPreview(entry)) playBtnCard.textContent = 'No preview';
+  } }, '\u25b6 Play preview');
+  if(!t.previewUrl) playBtnCard.disabled = true;
+  const copyBtn = el('button', { class: 'btn', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(location.href); copyBtn.textContent = 'Link copied'; }
+    catch(e) { copyBtn.textContent = 'Copy the address bar'; }
+    setTimeout(() => copyBtn.textContent = 'Share link', 1800);
+  } }, 'Share link');
+  const actions = el('div', { class: 'actions' }, playBtnCard, copyBtn);
+  if(entry.group === 'new') actions.append(el('a', { class: 'btn', href: submitUrl(t), target: '_blank', rel: 'noopener' }, 'Add to the shared map'));
+  if(t.itunesUrl) actions.append(el('a', { class: 'btn', href: t.itunesUrl, target: '_blank', rel: 'noopener' }, 'Apple Music'));
+  const why = el('details', {}, el('summary', {}, 'How it was placed'), el('p', {}, t.confidence || ''), t.popularity ? el('p', {}, t.popularity) : null);
+  card.append(art, el('div', { class: 'body' },
+    el('h2', {}, t.title), el('div', { class: 'by' }, t.artist),
+    facts, conf, moved, actions, why,
+    t.previewUrl ? el('div', { class: 'attrib' }, 'Preview and artwork courtesy of Apple Music.') : null));
+  card.hidden = false;
+  refreshPlayButton();
+}
+function submitUrl(t){
+  const q = new URLSearchParams({
+    template: 'map-track.yml',
+    title: 'Map: ' + t.artist + ' \u2014 ' + t.title,
+    artist: t.artist, track: t.title,
+    bpm: String(t.bpm), date: t.date,
+  });
+  return 'https://github.com/' + REPO + '/issues/new?' + q;
+}
+function selectEntry(entry, fly){
+  selected = entry;
+  if(currentFilter !== 'all' && entry.group !== currentFilter){ document.querySelector('.toggle [data-filter="all"]').click(); }
+  renderCard(entry);
+  setHash(entry.track);
+  if(fly && entry.pos) flyTo(entry.pos);
+  ensureMedia(entry).then(() => { if(selected === entry) renderCard(entry); });
+}
+function closeCard(){
+  card.hidden = true; selected = null;
+  if(location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+// ---------- shareable links: #t=Artist/Title ----------
+let settingHash = false;
+function setHash(t){
+  const h = '#t=' + encodeURIComponent(t.artist) + '/' + encodeURIComponent(t.title);
+  if(location.hash !== h){ settingHash = true; history.replaceState(null, '', h); settingHash = false; }
+}
+function readHash(){
+  const m = location.hash.match(/^#t=([^/]+)\/(.+)$/);
+  if(!m) return null;
+  try { return { artist: decodeURIComponent(m[1]), title: decodeURIComponent(m[2]) }; } catch(e) { return null; }
+}
+async function openFromHash(){
+  const want = readHash();
+  if(!want) return;
+  const e = byKey.get(keyOf(want.artist, want.title));
+  if(e){ selectEntry(e, true); return; }
+  await mapNewTrack(want.artist, want.title, null);
+}
+window.addEventListener('hashchange', () => { if(!settingHash) openFromHash(); });
+
+// ---------- locate: search, place, fly ----------
+const findInput = document.getElementById('find');
+const suggest = document.getElementById('suggest');
+const findStatus = document.getElementById('find-status');
+let hits = [], active = -1, searchSeq = 0, searchTimer = null;
+function status(text, busy){
+  findStatus.textContent = '';
+  if(!text) return;
+  if(busy) findStatus.append(el('span', { class: 'spinner', 'aria-hidden': 'true' }));
+  findStatus.append(text);
+}
+findInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = findInput.value.trim();
+  if(q.length < 2){ hits = []; renderHits(); status(''); return; }
+  searchTimer = setTimeout(async () => {
+    const seq = ++searchSeq;
+    try {
+      const r = await search(q, 10);
+      if(seq !== searchSeq) return;
+      // One row per song: drop repeats of the same artist + title.
+      const seen = new Set();
+      hits = r.filter(h => { const k = keyOf(h.artist, h.title); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+      active = hits.length ? 0 : -1;
+      renderHits();
+      status(hits.length ? '' : 'No match. Try the artist and the title, or add it by hand below.');
+    } catch(e) { if(seq === searchSeq) status('Search is not reachable right now.'); }
+  }, 220);
+});
+findInput.addEventListener('keydown', e => {
+  if(e.key === 'ArrowDown'){ active = Math.min(hits.length - 1, active + 1); renderHits(); e.preventDefault(); }
+  else if(e.key === 'ArrowUp'){ active = Math.max(0, active - 1); renderHits(); e.preventDefault(); }
+  else if(e.key === 'Enter' && hits[active]){ choose(hits[active]); e.preventDefault(); }
+  else if(e.key === 'Escape'){ hits = []; renderHits(); findInput.blur(); }
+});
+document.addEventListener('click', e => { if(!e.target.closest('.finder')){ hits = []; renderHits(); } });
+function renderHits(){
+  suggest.textContent = '';
+  hits.forEach((h, i) => {
+    const onMap = byKey.has(keyOf(h.artist, h.title));
+    const li = el('li', { role: 'option', 'aria-selected': String(i === active) },
+      h.artwork ? el('img', { src: h.artwork.replace('300x300bb', '100x100bb'), alt: '', onerror: ev => ev.target.replaceWith(el('span', { class: 'ph' })) }) : el('span', { class: 'ph' }),
+      el('div', {}, el('div', { class: 't' }, cleanTitle(h.title)), el('div', { class: 's' }, h.artist + (h.releaseDate ? ' \u00b7 ' + h.releaseDate.slice(0, 4) : ''))),
+      el('span', { class: 'tag' }, onMap ? 'on the map' : 'place it'));
+    li.addEventListener('mousedown', ev => { ev.preventDefault(); choose(h); });
+    suggest.append(li);
+  });
+}
+async function choose(h){
+  hits = []; renderHits();
+  findInput.value = '';
+  const existing = byKey.get(keyOf(h.artist, h.title));
+  if(existing){ selectEntry(existing, true); status(''); return; }
+  await mapNewTrack(h.artist, cleanTitle(h.title), h);
+}
+let mapping = false;
+async function mapNewTrack(artist, title, hit){
+  if(mapping) return;
+  mapping = true;
+  try {
+    status('Placing ' + artist + ' \u2014 ' + title + '…', true);
+    const t = await placeTrack(artist, title, hit, step => status(step, true));
+    const existing = byKey.get(keyOf(t.artist, t.title));
+    if(existing){ selectEntry(existing, true); status(''); return; }
+    t.n = nextN++;
+    const entry = addTrackToScene(t, 'new');
+    saveVisitorTrack(t);
+    selectEntry(entry, true);
+    status('Placed. The glow shows how sure the map is; the shared map refines it daily.');
+    setTimeout(() => { if(!mapping) status(''); }, 6000);
+  } catch(e) {
+    status('Could not place that track right now. Try again in a moment.');
+  } finally { mapping = false; }
+}
+function saveVisitorTrack(t){
+  try {
+    const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
+    saved.push(t);
+    localStorage.setItem('3dmusic-added', JSON.stringify(saved));
+  } catch(e) {}
+}
+
+// Hand entry, for tracks the search can't find.
+document.getElementById('add-track').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = document.getElementById('track-title').value.trim();
+  const artist = document.getElementById('track-artist').value.trim();
+  if(!title || !artist) return;
+  const st = document.getElementById('add-status');
+  st.textContent = 'Placing…';
+  await mapNewTrack(artist, title, null);
+  st.textContent = findStatus.textContent;
+  document.getElementById('track-title').value = '';
+  document.getElementById('track-artist').value = '';
+});
+
+// ---------- click a point ----------
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; flight = null; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!downAt) return;
+  const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
+  downAt = null;
+  if(dx*dx + dy*dy > 25) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(points.filter(p => p.visible), false);
+  if(hit.length) selectEntry(hit[0].object.userData.entry, false);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if(e.buttons) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  canvas.style.cursor = ray.intersectObjects(points.filter(p => p.visible), false).length ? 'pointer' : '';
+});
+
+// ---------- load the history ----------
 async function loadHistory(){
   let idx;
   try { idx = await (await fetch('data/snapshots/index.json', { cache: 'no-cache' })).json(); }
@@ -398,29 +852,24 @@ async function loadHistory(){
   dates = (idx.dates || []).slice().sort();
   const snaps = await Promise.all(dates.map(d =>
     fetch('data/snapshots/' + d + '.json').then(r => r.ok ? r.json() : null).catch(() => null)));
-  // Keep only days that loaded.
   const ok = dates.map((d, i) => [d, snaps[i]]).filter(p => p[1] && p[1].tracks);
   dates = ok.map(p => p[0]);
-  const days = ok.map(p => p[1]);
-  return days;
+  return ok.map(p => p[1]);
 }
-
 loadHistory().then(days => {
-  if(!days.length) { document.getElementById('time-note').textContent = 'Could not load the snapshots.'; return; }
+  if(!days.length){ document.getElementById('time-note').textContent = 'Could not load the snapshots.'; return; }
   const latest = days[days.length - 1];
-  // Build each track's history by artist+title, numbered as in the latest snapshot.
   const hist = new Map();
   days.forEach((d, i) => d.tracks.forEach(t => {
-    const k = trackKey(t);
+    const k = keyOf(t.artist, t.title);
     if(!hist.has(k)) hist.set(k, new Array(days.length).fill(null));
     hist.get(k)[i] = { pos: trackToVec3(t), track: t };
   }));
   timeT = days.length - 1;
-  latest.tracks.forEach(t => { addTrackToScene(t, 'original', hist.get(trackKey(t))); nextN = Math.max(nextN, t.n + 1); });
-  // Visitor-added tracks saved in this browser.
+  latest.tracks.forEach(t => { addTrackToScene(t, 'original', hist.get(keyOf(t.artist, t.title))); nextN = Math.max(nextN, t.n + 1); });
   try {
     const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
-    saved.forEach(t => { t.n = nextN++; addTrackToScene(t, 'new'); });
+    saved.forEach(t => { if(byKey.has(keyOf(t.artist, t.title))) return; t.n = nextN++; addTrackToScene(t, 'new'); });
   } catch(e) {}
   scrub.max = String(days.length - 1);
   const single = days.length < 2;
@@ -429,158 +878,31 @@ loadHistory().then(days => {
     ? 'One day on record so far. Trails appear as the daily update (12:00 UTC) adds a snapshot each day.'
     : days.length + ' days on record, ' + dates[0] + ' to ' + dates[dates.length - 1] + '. Trails fade from the oldest day to today. Only the culture axis (Z) moves; date and tempo stay fixed.';
   setTime(timeT);
+  openFromHash();
 });
 
-// Track details, built as text (never HTML) so names cannot inject markup.
-function showInfo(entry){
-  const t = entry.track;
-  infoEl.textContent = '';
-  const strong = document.createElement('strong');
-  strong.textContent = t.n + '. ' + t.artist + ' \u2014 ' + t.title;
-  infoEl.appendChild(strong);
-  let txt = ' \u00b7 ' + t.date + ' \u00b7 ' + t.bpm + ' BPM \u00b7 ' + t.popularity;
-  if(t.confidence) txt += ' \u00b7 confidence: ' + t.confidence;
-  if(entry.history){
-    const seen = entry.history.filter(Boolean);
-    if(seen.length >= 2){
-      const first = seen[0].track.streams_per_year, last = seen[seen.length - 1].track.streams_per_year;
-      const dec = Math.log10(last / first);
-      const dir = Math.abs(dec) < 0.005 ? 'held its place' : (dec > 0 ? 'moved toward mainstream' : 'moved toward underground');
-      txt += ' \u00b7 over ' + seen.length + ' days it ' + dir + ' (' + Math.round(first).toLocaleString() + ' \u2192 ' + Math.round(last).toLocaleString() + ' streams/yr equivalent)';
-    }
-  }
-  infoEl.appendChild(document.createTextNode(txt));
-}
-
-// click a point to show its track
-const ray = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-let downAt = null;
-renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', e => {
-  if(!downAt) return;
-  const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
-  downAt = null;
-  if(dx*dx + dy*dy > 25) return; // it was a drag, not a click
-  const rect = renderer.domElement.getBoundingClientRect();
-  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(points.filter(p => p.visible), false);
-  if(hit.length){
-    showInfo(hit[0].object.userData.entry);
-  }
-});
-
-// ---------- add a track, in the browser (no sign-in) ----------
-// The cascade runs right here: MusicBrainz for the date (free, no key),
-// AcousticBrainz for the BPM when it has the track. The reach is a flagged
-// guess at Z=0; the daily update refines it. The point appears
-// instantly and is saved in this browser so it stays on your map.
-function normDate(d){
-  if(!d) return null;
-  if(d.length === 4) return d + '-07-01';
-  if(d.length === 7) return d + '-01';
-  return d;
-}
-function normName(s){
-  // Punctuation-insensitive key: 'Run-D.M.C.' and 'run dmc' both become 'rundmc'.
-  return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-function daysFromOrigin(dateIso){
-  const [y, m, d] = dateIso.split('-').map(Number);
-  const origin = new Date(1974, 6, 6);
-  const dt = new Date(y, m - 1, d);
-  return Math.round((dt - origin) / 86400000);
-}
-async function mbSearch(query, limit){
-  const r = await fetch('https://musicbrainz.org/ws/2/recording/?query=' + encodeURIComponent(query) + '&fmt=json&limit=' + limit);
-  const data = await r.json();
-  return data.recordings || [];
-}
-function bestDated(recs, artist, title){
-  let best = null, mbid = null;
-  for(const rec of recs){
-    const ac = (rec['artist-credit'] && rec['artist-credit'][0] && rec['artist-credit'][0].artist && rec['artist-credit'][0].artist.name) || '';
-    if(normName(ac) !== normName(artist)) continue;
-    if(normName(rec.title) !== normName(title)) continue;
-    const d = normDate(rec['first-release-date']);
-    if(d && (!best || d < best)){ best = d; mbid = rec.id; }
-  }
-  return { date: best, mbid };
-}
-async function browserCascade(artist, title){
-  // 1. Chronology: MusicBrainz earliest release date.
-  // Try the fielded search first, then fall back to a title-only search
-  // filtered in the browser (artist names with punctuation, e.g. Run-D.M.C.,
-  // defeat the exact-phrase query).
-  let dateIso = null, mbid = null, chronoConf = 'low (no date found; placed at today as a flagged guess)';
-  try {
-    let recs = await mbSearch('artist:"' + artist + '" AND recording:"' + title + '"', 10);
-    let found = bestDated(recs, artist, title);
-    if(!found.date){
-      recs = await mbSearch('recording:"' + title + '"', 25);
-      found = bestDated(recs, artist, title);
-    }
-    if(found.date){ dateIso = found.date; mbid = found.mbid; chronoConf = 'medium (MusicBrainz earliest release)'; }
-  } catch(e) {}
-  if(!dateIso){
-    dateIso = new Date().toISOString().slice(0, 10);
-  }
-  // 2. Tempo: AcousticBrainz BPM for the MusicBrainz recording id.
-  let bpm = 120, tempoConf = 'low (no BPM found; placed at the 120 origin as a flagged guess)';
-  if(mbid){
-    try {
-      const r = await fetch('https://acousticbrainz.org/api/v1/' + mbid + '/low-level');
-      if(r.ok){
-        const data = await r.json();
-        const b = data && data.rhythm && data.rhythm.bpm;
-        if(b){ bpm = Math.round(b); tempoConf = 'medium (AcousticBrainz)'; }
-      }
-    } catch(e) {}
-  }
-  // 3. Culture: flagged guess at Z=0 until the daily update refines it.
-  const streams = 40000;
-  return {
-    artist, title, date: dateIso, day_offset: daysFromOrigin(dateIso),
-    bpm, streams_per_year: streams,
-    popularity: '~40,000 streams/yr (browser guess; the daily update refines it)',
-    confidence: 'chrono: ' + chronoConf + '; tempo: ' + tempoConf + '; culture: low (reach is a flagged guess at Z=0)',
-  };
-}
-document.getElementById('add-track').addEventListener('submit', async function(e){
-  e.preventDefault();
-  const title = document.getElementById('track-title').value.trim();
-  const artist = document.getElementById('track-artist').value.trim();
-  const status = document.getElementById('add-status');
-  if(!title || !artist) return;
-  status.textContent = 'Mapping…';
-  try {
-    const t = await browserCascade(artist, title);
-    t.n = nextN++;
-    const mesh = addTrackToScene(t, 'new');
-    // Save in this browser so it stays on your map.
-    try {
-      const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
-      saved.push(t);
-      localStorage.setItem('3dmusic-added', JSON.stringify(saved));
-    } catch(e2) {}
-    status.textContent = 'Mapped. ' + artist + ' — ' + title + ' is on the map as point ' + t.n + '.';
-    showInfo(mesh.userData.entry);
-    document.getElementById('track-title').value = '';
-    document.getElementById('track-artist').value = '';
-  } catch(err) {
-    status.textContent = 'Could not map that track right now. Try again in a moment.';
-  }
-});
-
+// ---------- frame loop ----------
+let prevNow = performance.now();
 function animate(now){
   requestAnimationFrame(animate);
+  const dt = Math.min(0.1, (now - prevNow) / 1000); prevNow = now;
   stepPlay(now);
+  stepFlight(now);
+  stepKeys(dt);
+  probeListening(now);
+  if(selected && selected.pos && selected.mesh.visible){
+    selRing.visible = true;
+    selRing.position.copy(selected.pos);
+    const s = 6.5 + Math.sin(now / 350) * 0.6;
+    selRing.scale.set(s, s, 1);
+  } else selRing.visible = false;
   controls.update();
   renderer.render(scene, camera);
 }
-animate();
+requestAnimationFrame(animate);
+
+// Exposed for automated checks only.
+window.__map = { trackEntries, byKey, selectEntry, controls, camera, mapNewTrack, measureTempo };
 </script>
 </body>
 </html>

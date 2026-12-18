@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: daily-recompute
+  group: snapshot-writes
   cancel-in-progress: false
 
 jobs:
@@ -33,5 +33,6 @@ jobs:
             echo "No changes."
           else
             git commit -m "Daily snapshot $(date -u +%F)"
+            git pull --rebase
             git push
           fi

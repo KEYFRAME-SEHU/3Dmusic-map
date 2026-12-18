@@ -73,3 +73,9 @@ The composite maps back to an equivalent streams/yr on the existing log scale so
 Spotify is no longer used. Spotify removed the audio-features endpoints for Development Mode apps (Nov 27, 2024) and the popularity field (Feb/Mar 2026); Extended Quota is granted only to registered businesses with 250,000+ monthly users. Tempo now comes from AcousticBrainz, reach from YouTube, no Spotify secrets needed.
 
 Daily rule change (Nov 20): the daily recompute re-runs ONLY the culture axis. Date and BPM are stable facts that do not change day to day, and the hand-trained seed values are curator-checked, so they are never overwritten by the resolvers. Only the prominence moves daily.
+
+## Z revision 2: evidence, then floors (Dec 2026)
+
+The Nov 20 composite (0.40 x Commercial + 0.30 x Influence + 0.30 x Relevance) is replaced in `resolvers/prominence.py`. Influence was Rolling Stone 500 only, so every song outside the list lost 30% of the scale, and a song with no Wikipedia article scored about zero. Against the 20 curator-checked reach values above, the composite was off by a median 3.2 decades and put 12 of 20 on the wrong side of Z=0 (La Femme d'Argent at ~191 streams/yr).
+
+V2: each reach signal becomes its own streams/yr estimate, and they are averaged on the log scale: ListenBrainz listens x 100 (weight 1.0, ignored under 50 listens), Wikipedia views/month x 15,000 (weight 0.8), YouTube views/yr (weight 1.0). Chart peak, certification and the RS500 are floors the estimate cannot fall below: a top-100 peak p gives 10^(5 + 2(101-p)/100 + 0.3 x cert), so #1 is at least 10M/yr and #100 at least 100K/yr; the RS500 gives 3M to 30M/yr. No signal at all: 100 streams/yr. Against the same 20 values: median error 0.56 decades, 18 of 20 on the right side of Z=0. Z=0 stays at ~40,000 streams/yr.
