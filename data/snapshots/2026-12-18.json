@@ -168,27 +168,27 @@
     {
       "artist": "Newcleus",
       "bpm": 116,
-      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.90 (commercial 0.37, influence 0.00, relevance 0.75; chart peak #48 (US Billboard Hot 100); 25,918 ListenBrainz listens; ~4009 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.90 (commercial 0.37, influence 0.00, relevance 0.75; chart peak #48 (US Billboard Hot 100); 26,091 ListenBrainz listens; ~4009 Wikipedia views/mo)",
       "date": "1984-03-15",
       "day_offset": 3540,
       "n": 7,
-      "popularity": "~10,484,018 streams/yr equivalent (cultural prominence 0.90; chart peak #48 (US Billboard Hot 100); 25,918 ListenBrainz listens; ~4009 Wikipedia views/mo)",
+      "popularity": "~10,522,839 streams/yr equivalent (cultural prominence 0.90; chart peak #48 (US Billboard Hot 100); 26,091 ListenBrainz listens; ~4009 Wikipedia views/mo)",
       "screen": [
-        882.6,
-        876.5
+        882.4,
+        876.7
       ],
       "title": "Jam On It",
       "x_px": 1098.1,
       "y_px": 661,
       "z": [
-        744.5,
-        855.5
+        744.3,
+        855.7
       ],
-      "streams_per_year": 10484018,
+      "streams_per_year": 10522839,
       "commercial": 0.371,
       "influence": 0.0,
       "relevance": 0.753,
-      "prominence": 0.903,
+      "prominence": 0.904,
       "mbid": "e5b71672-0a0a-498f-9cd9-042dd2203e47"
     },
     {
@@ -271,27 +271,27 @@
     {
       "artist": "Kraftwerk",
       "bpm": 124,
-      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.97 (commercial 0.70, influence 0.00, relevance 0.80; chart peak #1 (UK Singles (OCC)); 298,722 ListenBrainz listens; ~1524 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.96 (commercial 0.70, influence 0.00, relevance 0.80; chart peak #1 (UK Singles (OCC)); ~1524 Wikipedia views/mo)",
       "date": "1978-04-28",
       "day_offset": 1392,
       "n": 11,
-      "popularity": "~26,526,822 streams/yr equivalent (cultural prominence 0.97; chart peak #1 (UK Singles (OCC)); 298,722 ListenBrainz listens; ~1524 Wikipedia views/mo)",
+      "popularity": "~22,866,923 streams/yr equivalent (cultural prominence 0.96; chart peak #1 (UK Singles (OCC)); ~1524 Wikipedia views/mo)",
       "screen": [
-        762.9,
-        872.4
+        768.6,
+        866.7
       ],
       "title": "The Model",
       "x_px": 1014.3,
       "y_px": 621,
       "z": [
-        708.6,
-        891.4
+        714.3,
+        885.7
       ],
-      "streams_per_year": 26526822,
+      "streams_per_year": 22866923,
       "commercial": 0.7,
       "influence": 0.0,
-      "relevance": 0.803,
-      "prominence": 0.971,
+      "relevance": 0.795,
+      "prominence": 0.96,
       "mbid": "6b346faa-e8eb-4c4f-927f-37684bebe651"
     },
     {
@@ -427,11 +427,11 @@
     {
       "artist": "New Order",
       "bpm": 130,
-      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.67, influence 0.53, relevance 0.89; chart peak #6 (Europe (Eurochart Hot 100)); 657,826 ListenBrainz listens; ~17758 Wikipedia views/mo; RS500 #235)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.67, influence 0.53, relevance 0.89; chart peak #6 (Europe (Eurochart Hot 100)); 657,833 ListenBrainz listens; ~17758 Wikipedia views/mo; RS500 #235)",
       "date": "1983-03-07",
       "day_offset": 3166,
       "n": 17,
-      "popularity": "~122,477,174 streams/yr equivalent (cultural prominence 1.00; chart peak #6 (Europe (Eurochart Hot 100)); 657,826 ListenBrainz listens; ~17758 Wikipedia views/mo; RS500 #235)",
+      "popularity": "~122,477,898 streams/yr equivalent (cultural prominence 1.00; chart peak #6 (Europe (Eurochart Hot 100)); 657,833 ListenBrainz listens; ~17758 Wikipedia views/mo; RS500 #235)",
       "screen": [
         772.8,
         903.7
@@ -443,7 +443,7 @@
         649.3,
         950.7
       ],
-      "streams_per_year": 122477174,
+      "streams_per_year": 122477898,
       "commercial": 0.665,
       "influence": 0.532,
       "relevance": 0.886,
@@ -479,23 +479,23 @@
     {
       "artist": "Underworld",
       "bpm": 140,
-      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.66, influence 0.00, relevance 0.84; chart peak #7 (Europe (Eurochart Hot 100)); 209,797 ListenBrainz listens; ~12133 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.66, influence 0.00, relevance 0.84; chart peak #7 (Europe (Eurochart Hot 100)); 210,043 ListenBrainz listens; ~12133 Wikipedia views/mo)",
       "date": "1995-05-01",
       "day_offset": 7604,
       "n": 19,
-      "popularity": "~54,804,322 streams/yr equivalent (cultural prominence 1.00; chart peak #7 (Europe (Eurochart Hot 100)); 209,797 ListenBrainz listens; ~12133 Wikipedia views/mo)",
+      "popularity": "~54,840,014 streams/yr equivalent (cultural prominence 1.00; chart peak #7 (Europe (Eurochart Hot 100)); 210,043 ListenBrainz listens; ~12133 Wikipedia views/mo)",
       "screen": [
-        977.1,
-        825.5
+        977.0,
+        825.6
       ],
       "title": "Born Slippy .NUXX",
       "x_px": 1256.6,
       "y_px": 546,
       "z": [
-        680.5,
-        919.5
+        680.4,
+        919.6
       ],
-      "streams_per_year": 54804322,
+      "streams_per_year": 54840014,
       "commercial": 0.658,
       "influence": 0.0,
       "relevance": 0.842,
