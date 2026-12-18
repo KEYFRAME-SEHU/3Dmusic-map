@@ -13,7 +13,7 @@
     {
       "artist": "Donna Summer",
       "bpm": 126,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.75 (commercial 0.67, influence 0.90, relevance 0.72; chart peak #6 (US Billboard Hot 100); RS500 #52; ~9701 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.75 (commercial 0.67, influence 0.90, relevance 0.72; chart peak #6 (US Billboard Hot 100); RS500 #52; ~9701 Wikipedia views/mo)",
       "date": "1977-07-02",
       "day_offset": 1092,
       "n": 1,
@@ -39,7 +39,7 @@
     {
       "artist": "Bee Gees",
       "bpm": 104,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.77 (commercial 0.70, influence 0.80, relevance 0.84; chart peak #1 (Europe (Eurochart Hot 100)); RS500 #99; ~13289 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.77 (commercial 0.70, influence 0.80, relevance 0.84; chart peak #1 (Europe (Eurochart Hot 100)); RS500 #99; ~13289 Wikipedia views/mo)",
       "date": "1977-12-13",
       "day_offset": 1256,
       "n": 2,
@@ -65,7 +65,7 @@
     {
       "artist": "ManyNames",
       "bpm": 100,
-      "confidence": "chrono: chrono: chrono: low (BPM is a guess, no published BPM; tempo: hand-trained; culture: prominence 0.07 (commercial 0.00, influence 0.00, relevance 0.23; no chart/canon/pageview signal found)",
+      "confidence": "chrono: low (BPM is a guess, no published BPM; tempo: hand-trained; culture: prominence 0.07 (commercial 0.00, influence 0.00, relevance 0.23; no chart/canon/pageview signal found)",
       "date": "2023-07-13",
       "day_offset": 17904,
       "n": 3,
@@ -90,7 +90,7 @@
     {
       "artist": "Joey Beltram",
       "bpm": 123,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.09 (commercial 0.00, influence 0.00, relevance 0.29; no chart/canon/pageview signal found)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.09 (commercial 0.00, influence 0.00, relevance 0.29; no chart/canon/pageview signal found)",
       "date": "1990-07-01",
       "day_offset": 5839,
       "n": 4,
@@ -116,7 +116,7 @@
     {
       "artist": "Bob Marley",
       "bpm": 74,
-      "confidence": "chrono: chrono: chrono: high (74 BPM is the half-time feel; tempo: hand-trained; culture: prominence 0.51 (commercial 0.69, influence 0.00, relevance 0.79; chart peak #3 (Spain (AFYVE)); ~5599 Wikipedia views/mo)",
+      "confidence": "chrono: high (74 BPM is the half-time feel; tempo: hand-trained; culture: prominence 0.51 (commercial 0.69, influence 0.00, relevance 0.79; chart peak #3 (Spain (AFYVE)); ~5599 Wikipedia views/mo)",
       "date": "1977-06-03",
       "day_offset": 1063,
       "n": 5,
@@ -142,7 +142,7 @@
     {
       "artist": "Charles Aznavour",
       "bpm": 115,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.32 (commercial 0.28, influence 0.00, relevance 0.70; chart peak #61 (Wikipedia prose); ~1390 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.32 (commercial 0.28, influence 0.00, relevance 0.70; chart peak #61 (Wikipedia prose); ~1390 Wikipedia views/mo)",
       "date": "1965-07-01",
       "day_offset": -3292,
       "n": 6,
@@ -168,7 +168,7 @@
     {
       "artist": "Newcleus",
       "bpm": 116,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.34 (commercial 0.37, influence 0.00, relevance 0.64; chart peak #48 (US Billboard Hot 100); ~4063 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.34 (commercial 0.37, influence 0.00, relevance 0.64; chart peak #48 (US Billboard Hot 100); ~4063 Wikipedia views/mo)",
       "date": "1984-03-15",
       "day_offset": 3540,
       "n": 7,
@@ -194,7 +194,7 @@
     {
       "artist": "Sade",
       "bpm": 119,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.52 (commercial 0.67, influence 0.00, relevance 0.82; chart peak #5 (US Billboard Hot 100); ~11881 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.52 (commercial 0.67, influence 0.00, relevance 0.82; chart peak #5 (US Billboard Hot 100); ~11881 Wikipedia views/mo)",
       "date": "1984-07-16",
       "day_offset": 3663,
       "n": 8,
@@ -220,7 +220,7 @@
     {
       "artist": "Mike Love",
       "bpm": 59,
-      "confidence": "chrono: chrono: chrono: medium-low (BPM is a flagged guess; tempo: hand-trained; culture: prominence 0.13 (commercial 0.00, influence 0.00, relevance 0.42; no chart/canon/pageview signal found)",
+      "confidence": "chrono: medium-low (BPM is a flagged guess; tempo: hand-trained; culture: prominence 0.13 (commercial 0.00, influence 0.00, relevance 0.42; no chart/canon/pageview signal found)",
       "date": "2011-05-27",
       "day_offset": 13474,
       "n": 9,
@@ -245,7 +245,7 @@
     {
       "artist": "Glass Beams",
       "bpm": 153,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.20 (commercial 0.00, influence 0.00, relevance 0.65; ~1270 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.20 (commercial 0.00, influence 0.00, relevance 0.65; ~1270 Wikipedia views/mo)",
       "date": "2024-03-22",
       "day_offset": 18157,
       "n": 10,
@@ -271,7 +271,7 @@
     {
       "artist": "Kraftwerk",
       "bpm": 124,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.47 (commercial 0.70, influence 0.00, relevance 0.63; chart peak #1 (UK Singles (OCC)); ~1555 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.47 (commercial 0.70, influence 0.00, relevance 0.63; chart peak #1 (UK Singles (OCC)); ~1555 Wikipedia views/mo)",
       "date": "1978-04-28",
       "day_offset": 1392,
       "n": 11,
@@ -297,7 +297,7 @@
     {
       "artist": "Nina Simone",
       "bpm": 147,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.26 (commercial 0.15, influence 0.00, relevance 0.67; ~4436 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.26 (commercial 0.15, influence 0.00, relevance 0.67; ~4436 Wikipedia views/mo)",
       "date": "1965-05-20",
       "day_offset": -3334,
       "n": 12,
@@ -323,7 +323,7 @@
     {
       "artist": "Giorgio Moroder",
       "bpm": 126,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.38 (commercial 0.48, influence 0.00, relevance 0.62; chart peak #33 (US Billboard Hot 100); ~1379 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.38 (commercial 0.48, influence 0.00, relevance 0.62; chart peak #33 (US Billboard Hot 100); ~1379 Wikipedia views/mo)",
       "date": "1978-10-06",
       "day_offset": 1553,
       "n": 13,
@@ -349,7 +349,7 @@
     {
       "artist": "Massive Attack",
       "bpm": 114,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.44 (commercial 0.53, influence 0.00, relevance 0.77; chart peak #25 (Europe (Eurochart Hot 100)); ~5172 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.44 (commercial 0.53, influence 0.00, relevance 0.77; chart peak #25 (Europe (Eurochart Hot 100)); ~5172 Wikipedia views/mo)",
       "date": "1991-02-11",
       "day_offset": 6064,
       "n": 14,
@@ -375,7 +375,7 @@
     {
       "artist": "Depeche Mode",
       "bpm": 113,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.58 (commercial 0.69, influence 0.17, relevance 0.84; chart peak #2 (Europe (Eurochart Hot 100)); RS500 #415; ~10854 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.58 (commercial 0.69, influence 0.17, relevance 0.84; chart peak #2 (Europe (Eurochart Hot 100)); RS500 #415; ~10854 Wikipedia views/mo)",
       "date": "1990-02-05",
       "day_offset": 5693,
       "n": 15,
@@ -401,7 +401,7 @@
     {
       "artist": "Fela Kuti",
       "bpm": 93,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.08 (commercial 0.00, influence 0.00, relevance 0.27; no chart/canon/pageview signal found)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.08 (commercial 0.00, influence 0.00, relevance 0.27; no chart/canon/pageview signal found)",
       "date": "1975-12-12",
       "day_offset": 524,
       "n": 16,
@@ -427,7 +427,7 @@
     {
       "artist": "New Order",
       "bpm": 130,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.66 (commercial 0.67, influence 0.53, relevance 0.76; chart peak #6 (Europe (Eurochart Hot 100)); RS500 #235; ~17977 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.66 (commercial 0.67, influence 0.53, relevance 0.76; chart peak #6 (Europe (Eurochart Hot 100)); RS500 #235; ~17977 Wikipedia views/mo)",
       "date": "1983-03-07",
       "day_offset": 3166,
       "n": 17,
@@ -453,7 +453,7 @@
     {
       "artist": "Erykah Badu",
       "bpm": 80,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.46 (commercial 0.62, influence 0.00, relevance 0.72; chart peak #12 (US Billboard Hot 100); ~1234 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.46 (commercial 0.62, influence 0.00, relevance 0.72; chart peak #12 (US Billboard Hot 100); ~1234 Wikipedia views/mo)",
       "date": "1996-12-10",
       "day_offset": 8193,
       "n": 18,
@@ -479,7 +479,7 @@
     {
       "artist": "Underworld",
       "bpm": 140,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.49 (commercial 0.66, influence 0.00, relevance 0.76; chart peak #7 (Europe (Eurochart Hot 100)); ~12158 Wikipedia views/mo)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.49 (commercial 0.66, influence 0.00, relevance 0.76; chart peak #7 (Europe (Eurochart Hot 100)); ~12158 Wikipedia views/mo)",
       "date": "1995-05-01",
       "day_offset": 7604,
       "n": 19,
@@ -505,7 +505,7 @@
     {
       "artist": "Air",
       "bpm": 80,
-      "confidence": "chrono: chrono: chrono: hand-trained; tempo: hand-trained; culture: prominence 0.11 (commercial 0.00, influence 0.00, relevance 0.38; no chart/canon/pageview signal found)",
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.11 (commercial 0.00, influence 0.00, relevance 0.38; no chart/canon/pageview signal found)",
       "date": "1998-01-16",
       "day_offset": 8595,
       "n": 20,

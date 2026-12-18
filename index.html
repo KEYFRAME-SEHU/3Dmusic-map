@@ -22,6 +22,13 @@
   .toggle button { border: 0; background: transparent; padding: 8px 16px; font-size: 14px; cursor: pointer; color: var(--ink); }
   .toggle button + button { border-left: 1px solid var(--line); }
   .toggle button.active { background: var(--accent); color: #fff; }
+  .timeline { display: flex; align-items: center; gap: 12px; padding: 12px 32px 0; flex-wrap: wrap; }
+  .timeline button { border: 1px solid var(--line); background: #fff; border-radius: 999px; width: 38px; height: 38px; font-size: 15px; cursor: pointer; color: var(--ink); flex: none; }
+  .timeline button:disabled { opacity: .4; cursor: default; }
+  .timeline input[type=range] { flex: 1; min-width: 180px; accent-color: var(--accent); }
+  .timeline input[type=range]:disabled { opacity: .4; }
+  #time-label { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; min-width: 96px; }
+  #time-note { color: var(--muted); font-size: 13px; flex-basis: 100%; }
   #track-info { padding: 12px 32px 0; font-size: 15px; min-height: 24px; }
   #track-info strong { font-size: 16px; }
   .add-card { margin: 16px 32px 0; padding: 20px 22px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
@@ -42,7 +49,7 @@
   .links a { color: var(--ink); }
   footer { padding: 0 32px 32px; color: var(--muted); font-size: 14px; }
   @media (max-width: 900px){ .key { columns: 2; } }
-  @media (max-width: 600px){ .key { columns: 1; } header { padding: 20px 20px 0; } .toolbar, #track-info, .links, footer { padding-left: 20px; padding-right: 20px; } .add-card { margin-left: 20px; margin-right: 20px; } }
+  @media (max-width: 600px){ .key { columns: 1; } header { padding: 20px 20px 0; } .toolbar, .timeline, #track-info, .links, footer { padding-left: 20px; padding-right: 20px; } .add-card { margin-left: 20px; margin-right: 20px; } }
 </style>
 <script type="importmap">
 {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
@@ -67,7 +74,13 @@
     <button type="button" data-filter="original">Original 20</button>
     <button type="button" data-filter="new">New only</button>
   </div>
-  <span class="hint">Drag to orbit. Scroll to zoom. Right-drag to pan. Click a numbered point to see the track.</span>
+  <span class="hint">Drag to orbit. Scroll to zoom. Right-drag to pan. Click a numbered point to see the track. Press play to watch the songs move.</span>
+</div>
+<div class="timeline" aria-label="Time">
+  <button type="button" id="play" aria-label="Play the map's history">&#9654;</button>
+  <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" aria-label="Snapshot date">
+  <span id="time-label"></span>
+  <span id="time-note"></span>
 </div>
 <div id="track-info">Click a point to see its track.</div>
 <form id="add-track" class="add-card">
@@ -84,10 +97,13 @@
   <ol id="track-key"></ol>
 </div>
 <div class="links"><a href="music-map-20-tracks.png">Flat 2D graph (20 tracks, PNG)</a> &middot; <a href="docs/layout-spec.md">Layout spec</a></div>
-<footer>Snapshot <span id="snapshot-date"></span>. Hand-trained, curator-checked. Built with MusicBrainz, Spotify, and YouTube. No paid APIs.</footer>
+<footer>Snapshot <span id="snapshot-date"></span>. Hand-trained, curator-checked. Built with MusicBrainz, AcousticBrainz, Wikipedia, and YouTube. No paid APIs.</footer>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 
 // ---------- coordinate mapping ----------
 // X: chronology. day_offset (days from Jul 6, 1974) * 0.005
@@ -136,6 +152,7 @@ function resize(){
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  for(const e of (window.__trailEntries || [])) e.trail.material.resolution.set(w, h);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -231,15 +248,27 @@ addLabel('0', -4, -50, 0, 24);
   addLabel(String(yr), d*X_SCALE, -4, 0, 22);
 });
 
-// ---------- tracks ----------
+// ---------- tracks, history and trails ----------
+// One snapshot per day lives in data/snapshots/YYYY-MM-DD.json, listed in
+// data/snapshots/index.json. Each track's trail is its position on every
+// day on file. Only Z (cultural prominence) moves day to day; the date and
+// BPM are stable, so trails run front-to-back along the Z axis.
+const BG = new THREE.Color(0xf4f4f1);
 const points = [];
 const infoEl = document.getElementById('track-info');
 const keyOl = document.getElementById('track-key');
 let nextN = 1;
 let currentFilter = 'all';
-// Each entry: { group: 'original'|'new', mesh, num, plumb, li }
+let dates = [];          // snapshot dates, oldest first
+let timeT = 0;           // fractional index into dates
+// Each entry: { group, mesh, num, plumb, trail, li, track, history }
+// history: one { pos, track } per snapshot index, or null where the track is absent.
 const trackEntries = [];
-function addTrackToScene(t, group){
+window.__trailEntries = trackEntries;
+
+function trackKey(t){ return normName(t.artist) + '|' + normName(t.title); }
+
+function addTrackToScene(t, group, history){
   const li = document.createElement('li');
   li.textContent = t.artist + ', ' + t.title + ' (' + t.date.slice(0,4) + ', ' + t.bpm + ' BPM, ' + t.popularity + ')';
   if(group === 'new') li.classList.add('is-new');
@@ -257,21 +286,77 @@ function addTrackToScene(t, group){
   const num = makeLabel(String(t.n), 30, group === 'new' ? '#00a8cc' : '#1a1a1a');
   num.position.set(pos.x, pos.y + 3.2, pos.z);
   scene.add(num);
-  const plumb = line([pos.clone(), new THREE.Vector3(pos.x, Y_MIN, pos.z)], group === 'new' ? ACCENT : INK, 0.25);
+  const plumb = line([pos.clone(), new THREE.Vector3(pos.x, Y_MIN, pos.z)], color, 0.25);
   scene.add(plumb);
-  trackEntries.push({ group, mesh, num, plumb, li });
+  const trailMat = new LineMaterial({ linewidth: 4.5, vertexColors: true, transparent: true, depthWrite: false });
+  trailMat.resolution.set(canvas.clientWidth, canvas.clientHeight);
+  const trail = new Line2(new LineGeometry(), trailMat);
+  trail.visible = false;
+  scene.add(trail);
+  const entry = { group, mesh, num, plumb, trail, li, track: t, history: history || null, color: new THREE.Color(group === 'new' ? 0x00a8cc : 0xd81b60) };
+  trackEntries.push(entry);
+  mesh.userData.entry = entry;
+  placeEntry(entry);
   applyFilter();
   return mesh;
 }
-function applyFilter(){
-  for(const e of trackEntries){
-    const show = currentFilter === 'all' || e.group === currentFilter;
-    e.mesh.visible = show;
-    e.num.visible = show;
-    e.plumb.visible = show;
-    e.li.style.display = show ? '' : 'none';
+
+// Where an entry sits at fractional time t, and the trail points behind it.
+function placeEntry(e){
+  let pos = null;
+  const trailPts = [];
+  if(e.history){
+    const i0 = Math.floor(timeT), i1 = Math.min(i0 + 1, dates.length - 1), f = timeT - i0;
+    for(let i = 0; i <= i0; i++){ if(e.history[i]) trailPts.push(e.history[i].pos); }
+    const a = e.history[i0], b = e.history[i1];
+    if(a && b && f > 0){ pos = a.pos.clone().lerp(b.pos, f); trailPts.push(pos); }
+    else if(a){ pos = a.pos.clone(); }
+    else if(b && f > 0.5){ pos = b.pos.clone(); } // a track that joins on the next day fades in near it
+  } else {
+    pos = trackToVec3(e.track); // visitor tracks have no history yet
   }
+  e.present = !!pos;
+  if(!pos) { syncVisibility(e); return; }
+  e.mesh.position.copy(pos);
+  e.num.position.set(pos.x, pos.y + 3.2, pos.z);
+  const pp = e.plumb.geometry.attributes.position;
+  pp.setXYZ(0, pos.x, pos.y, pos.z); pp.setXYZ(1, pos.x, Y_MIN, pos.z); pp.needsUpdate = true;
+  // Trail: drop consecutive duplicates; fade from the background (oldest) to bright (now).
+  const pts = trailPts.filter((p, i) => i === 0 || p.distanceToSquared(trailPts[i-1]) > 1e-6);
+  e.hasTrail = pts.length >= 2;
+  if(e.hasTrail){
+    const posArr = [], colArr = [], c = new THREE.Color();
+    pts.forEach((p, i) => {
+      posArr.push(p.x, p.y, p.z);
+      const k = Math.pow(i / (pts.length - 1), 1.6);
+      c.copy(BG).lerp(e.color, 0.3 + 0.7 * k);
+      colArr.push(c.r, c.g, c.b);
+    });
+    e.trail.geometry.dispose();
+    e.trail.geometry = new LineGeometry();
+    e.trail.geometry.setPositions(posArr);
+    e.trail.geometry.setColors(colArr);
+    e.trail.computeLineDistances();
+  }
+  syncVisibility(e);
 }
+function syncVisibility(e){
+  const show = (currentFilter === 'all' || e.group === currentFilter);
+  const here = show && e.present !== false;
+  e.mesh.visible = here; e.num.visible = here; e.plumb.visible = here;
+  e.trail.visible = here && !!e.hasTrail;
+  e.li.style.display = show ? '' : 'none';
+}
+function applyFilter(){ trackEntries.forEach(syncVisibility); }
+function setTime(t){
+  timeT = Math.max(0, Math.min(t, dates.length - 1));
+  trackEntries.forEach(placeEntry);
+  const d = dates[Math.round(timeT)] || '';
+  document.getElementById('time-label').textContent = d;
+  document.getElementById('snapshot-date').textContent = d;
+  scrub.value = String(timeT);
+}
+
 document.querySelectorAll('.toggle button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.toggle button').forEach(b => b.classList.remove('active'));
@@ -280,17 +365,92 @@ document.querySelectorAll('.toggle button').forEach(btn => {
     applyFilter();
   });
 });
-fetch('data/snapshot-2026-11-20.json')
-  .then(r => r.json())
-  .then(d => {
-    document.getElementById('snapshot-date').textContent = d.snapshot_date;
-    d.tracks.forEach(t => { addTrackToScene(t, 'original'); nextN = Math.max(nextN, t.n + 1); });
-    // Visitor-added tracks saved in this browser.
-    try {
-      const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
-      saved.forEach(t => { t.n = nextN++; addTrackToScene(t, 'new'); });
-    } catch(e) {}
-  });
+
+// ---------- timeline controls ----------
+const scrub = document.getElementById('scrub');
+const playBtn = document.getElementById('play');
+let playing = false, lastFrame = 0;
+scrub.addEventListener('input', () => { stopPlay(); setTime(parseFloat(scrub.value)); });
+playBtn.addEventListener('click', () => {
+  if(playing){ stopPlay(); return; }
+  if(timeT >= dates.length - 1) setTime(0);
+  playing = true; lastFrame = performance.now();
+  playBtn.innerHTML = '&#10074;&#10074;'; playBtn.setAttribute('aria-label', 'Pause');
+});
+function stopPlay(){
+  playing = false;
+  playBtn.innerHTML = '&#9654;'; playBtn.setAttribute('aria-label', "Play the map's history");
+}
+function stepPlay(now){
+  if(!playing) return;
+  // Whole history plays in 4-20 seconds, whatever its length.
+  const seconds = Math.min(20, Math.max(4, dates.length * 0.25));
+  const dt = (now - lastFrame) / 1000; lastFrame = now;
+  const t = timeT + dt * (dates.length - 1) / seconds;
+  if(t >= dates.length - 1){ setTime(dates.length - 1); stopPlay(); }
+  else setTime(t);
+}
+
+async function loadHistory(){
+  let idx;
+  try { idx = await (await fetch('data/snapshots/index.json', { cache: 'no-cache' })).json(); }
+  catch(e) { idx = { dates: [] }; }
+  dates = (idx.dates || []).slice().sort();
+  const snaps = await Promise.all(dates.map(d =>
+    fetch('data/snapshots/' + d + '.json').then(r => r.ok ? r.json() : null).catch(() => null)));
+  // Keep only days that loaded.
+  const ok = dates.map((d, i) => [d, snaps[i]]).filter(p => p[1] && p[1].tracks);
+  dates = ok.map(p => p[0]);
+  const days = ok.map(p => p[1]);
+  return days;
+}
+
+loadHistory().then(days => {
+  if(!days.length) { document.getElementById('time-note').textContent = 'Could not load the snapshots.'; return; }
+  const latest = days[days.length - 1];
+  // Build each track's history by artist+title, numbered as in the latest snapshot.
+  const hist = new Map();
+  days.forEach((d, i) => d.tracks.forEach(t => {
+    const k = trackKey(t);
+    if(!hist.has(k)) hist.set(k, new Array(days.length).fill(null));
+    hist.get(k)[i] = { pos: trackToVec3(t), track: t };
+  }));
+  timeT = days.length - 1;
+  latest.tracks.forEach(t => { addTrackToScene(t, 'original', hist.get(trackKey(t))); nextN = Math.max(nextN, t.n + 1); });
+  // Visitor-added tracks saved in this browser.
+  try {
+    const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
+    saved.forEach(t => { t.n = nextN++; addTrackToScene(t, 'new'); });
+  } catch(e) {}
+  scrub.max = String(days.length - 1);
+  const single = days.length < 2;
+  scrub.disabled = single; playBtn.disabled = single;
+  document.getElementById('time-note').textContent = single
+    ? 'One day on record so far. Trails appear as the daily update (12:00 UTC) adds a snapshot each day.'
+    : days.length + ' days on record, ' + dates[0] + ' to ' + dates[dates.length - 1] + '. Trails fade from the oldest day to today. Only the culture axis (Z) moves; date and tempo stay fixed.';
+  setTime(timeT);
+});
+
+// Track details, built as text (never HTML) so names cannot inject markup.
+function showInfo(entry){
+  const t = entry.track;
+  infoEl.textContent = '';
+  const strong = document.createElement('strong');
+  strong.textContent = t.n + '. ' + t.artist + ' \u2014 ' + t.title;
+  infoEl.appendChild(strong);
+  let txt = ' \u00b7 ' + t.date + ' \u00b7 ' + t.bpm + ' BPM \u00b7 ' + t.popularity;
+  if(t.confidence) txt += ' \u00b7 confidence: ' + t.confidence;
+  if(entry.history){
+    const seen = entry.history.filter(Boolean);
+    if(seen.length >= 2){
+      const first = seen[0].track.streams_per_year, last = seen[seen.length - 1].track.streams_per_year;
+      const dec = Math.log10(last / first);
+      const dir = Math.abs(dec) < 0.005 ? 'held its place' : (dec > 0 ? 'moved toward mainstream' : 'moved toward underground');
+      txt += ' \u00b7 over ' + seen.length + ' days it ' + dir + ' (' + Math.round(first).toLocaleString() + ' \u2192 ' + Math.round(last).toLocaleString() + ' streams/yr equivalent)';
+    }
+  }
+  infoEl.appendChild(document.createTextNode(txt));
+}
 
 // click a point to show its track
 const ray = new THREE.Raycaster();
@@ -308,15 +468,14 @@ renderer.domElement.addEventListener('pointerup', e => {
   ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObjects(points.filter(p => p.visible), false);
   if(hit.length){
-    const t = hit[0].object.userData.track;
-    infoEl.innerHTML = '<strong>' + t.n + '. ' + t.artist + ' &mdash; ' + t.title + '</strong> &middot; ' + t.date + ' &middot; ' + t.bpm + ' BPM &middot; ' + t.popularity + ' &middot; confidence: ' + t.confidence;
+    showInfo(hit[0].object.userData.entry);
   }
 });
 
 // ---------- add a track, in the browser (no sign-in) ----------
 // The cascade runs right here: MusicBrainz for the date (free, no key),
 // AcousticBrainz for the BPM when it has the track. The reach is a flagged
-// guess at Z=0; the daily update (with Spotify) refines it. The point appears
+// guess at Z=0; the daily update refines it. The point appears
 // instantly and is saved in this browser so it stays on your map.
 function normDate(d){
   if(!d) return null;
@@ -399,7 +558,7 @@ document.getElementById('add-track').addEventListener('submit', async function(e
   try {
     const t = await browserCascade(artist, title);
     t.n = nextN++;
-    addTrackToScene(t, 'new');
+    const mesh = addTrackToScene(t, 'new');
     // Save in this browser so it stays on your map.
     try {
       const saved = JSON.parse(localStorage.getItem('3dmusic-added') || '[]');
@@ -407,7 +566,7 @@ document.getElementById('add-track').addEventListener('submit', async function(e
       localStorage.setItem('3dmusic-added', JSON.stringify(saved));
     } catch(e2) {}
     status.textContent = 'Mapped. ' + artist + ' — ' + title + ' is on the map as point ' + t.n + '.';
-    infoEl.innerHTML = '<strong>' + t.n + '. ' + t.artist + ' &mdash; ' + t.title + '</strong> &middot; ' + t.date + ' &middot; ' + t.bpm + ' BPM &middot; ' + t.popularity;
+    showInfo(mesh.userData.entry);
     document.getElementById('track-title').value = '';
     document.getElementById('track-artist').value = '';
   } catch(err) {
@@ -415,8 +574,9 @@ document.getElementById('add-track').addEventListener('submit', async function(e
   }
 });
 
-function animate(){
+function animate(now){
   requestAnimationFrame(animate);
+  stepPlay(now);
   controls.update();
   renderer.render(scene, camera);
 }

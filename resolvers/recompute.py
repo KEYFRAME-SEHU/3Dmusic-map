@@ -15,6 +15,7 @@ resolvers. Only the prominence (streams, pageviews, relevance) moves daily.
 import json
 import math
 import os
+import re
 import sys
 from datetime import date
 
@@ -24,7 +25,46 @@ from tempo import resolve_tempo
 from popularity import resolve_popularity
 from prominence import resolve_prominence
 
-SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "snapshot-2026-11-20.json")
+SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "snapshots")
+SNAPSHOT_INDEX = os.path.join(SNAPSHOT_DIR, "index.json")
+
+# One snapshot file per day (data/snapshots/YYYY-MM-DD.json), listed in
+# data/snapshots/index.json. Earlier days are never rewritten: the viewer
+# draws each track's trail from the sequence of daily files.
+
+def _snapshot_path(day_iso):
+    return os.path.join(SNAPSHOT_DIR, day_iso + ".json")
+
+def _read_index():
+    with open(SNAPSHOT_INDEX) as f:
+        return json.load(f)
+
+def load_latest():
+    """Return (snapshot dict, its date) for the most recent day on file."""
+    latest = _read_index()["dates"][-1]
+    with open(_snapshot_path(latest)) as f:
+        return json.load(f), latest
+
+def save_snapshot(d, day_iso):
+    """Write the snapshot for day_iso and list it in the index."""
+    d["snapshot_date"] = day_iso
+    with open(_snapshot_path(day_iso), "w") as f:
+        json.dump(d, f, indent=2)
+        f.write("\n")
+    idx = _read_index()
+    if day_iso not in idx["dates"]:
+        idx["dates"] = sorted(idx["dates"] + [day_iso])
+    with open(SNAPSHOT_INDEX, "w") as f:
+        json.dump(idx, f, indent=2)
+        f.write("\n")
+
+def _clean_prefix(conf):
+    """Keep the chrono/tempo part of a confidence string, without the old
+    culture part and without the repeated 'chrono: ' prefixes that earlier
+    daily runs stacked up."""
+    head = (conf or "").split("; culture:")[0].strip()
+    head = re.sub(r"^(chrono:\s*)+", "", head)
+    return "chrono: " + (head or "hand-trained")
 
 # 2D baseline projection (same as the SVG baseline, for the flat graph).
 X_ORIGIN_PX, X_PX_PER_DAY = 960, 0.039
@@ -104,17 +144,14 @@ def place_track(artist, title):
     }
 
 def add_to_snapshot(track):
-    with open(SNAPSHOT) as f:
-        d = json.load(f)
+    d, _ = load_latest()
     # Do not add an exact duplicate.
     for t in d["tracks"]:
         if t["artist"].lower() == track["artist"].lower() and t["title"].lower() == track["title"].lower():
             return d, False
     track["n"] = len(d["tracks"]) + 1
     d["tracks"].append(track)
-    d["snapshot_date"] = date.today().isoformat()
-    with open(SNAPSHOT, "w") as f:
-        json.dump(d, f, indent=2)
+    save_snapshot(d, date.today().isoformat())
     return d, True
 
 def recompute_all():
@@ -125,8 +162,8 @@ def recompute_all():
     Only the prominence (which depends on current streams, pageviews, and
     relevance) is recomputed daily. The MBID is looked up fresh so the
     RS500 check has an ID to match, but the stored date is kept."""
-    with open(SNAPSHOT) as f:
-        d = json.load(f)
+    d, latest = load_latest()
+    today = date.today().isoformat()
     for t in d["tracks"]:
         # MBID only (for the RS500 check); the stored date and BPM are kept.
         mbid = t.get("mbid")
@@ -148,7 +185,7 @@ def recompute_all():
         z = _z_pair(streams)
         t["streams_per_year"] = streams
         t["popularity"] = f"~{streams:,} streams/yr equivalent (cultural prominence {prom['prominence']:.2f}; {prom['breakdown']})"
-        t["confidence"] = f"chrono: {t.get('confidence','').split(';')[0] if ';' in t.get('confidence','') else 'hand-trained'}; tempo: hand-trained; culture: {pop_confidence}"
+        t["confidence"] = f"{_clean_prefix(t.get('confidence'))}; culture: {pop_confidence}"
         t["commercial"] = prom["commercial"]
         t["influence"] = prom["influence"]
         t["relevance"] = prom["relevance"]
@@ -157,9 +194,7 @@ def recompute_all():
         t["screen"] = [round(t["x_px"] + (z[0] - 960), 1), round(t["y_px"] + (z[1] - 640), 1)]
         if mbid:
             t["mbid"] = mbid
-    d["snapshot_date"] = date.today().isoformat()
-    with open(SNAPSHOT, "w") as f:
-        json.dump(d, f, indent=2)
+    save_snapshot(d, today)
     return len(d["tracks"])
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ Upload everything in this folder **except** the `.venv` folder (that is just the
 The files:
 - `README.md`
 - `index.html` (the GitHub Pages site, now the 3D viewer with the add-a-track form)
-- `data/snapshot-2026-11-20.json` (the 20 tracks)
+- `data/snapshots/` (one snapshot per day plus `index.json`; `2026-11-20.json` holds the 20 hand-trained tracks)
 - `docs/layout-spec.md` (the full layout spec)
 - `music-map-10-tracks.svg` and `music-map-10-tracks.png` (graph 1)
 - `music-map-20-tracks.svg` and `music-map-20-tracks.png` (graph 2)
