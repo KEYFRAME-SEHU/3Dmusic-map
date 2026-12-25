@@ -1,0 +1,532 @@
+{
+  "origin": "1974-07-06",
+  "origin_note": "Beginning of disco, Rock the Boat first disco #1. X = days from first official release date. Y = tempo, plain BPM, origin 120. Z = mainstream (front) to underground (deep), era-normalized reach; Z=0 is about 40,000 streams a year.",
+  "scale": {
+    "x_origin_px": 960,
+    "x_px_per_day": 0.039,
+    "y_origin_bpm": 120,
+    "y_origin_px": 640,
+    "z_log_px_per_decade": 126
+  },
+  "snapshot_date": "2026-12-25",
+  "tracks": [
+    {
+      "artist": "Donna Summer",
+      "bpm": 126,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.67, influence 0.90, relevance 0.84; chart peak #6 (US Billboard Hot 100); 210,861 ListenBrainz listens; ~9788 Wikipedia views/mo; RS500 #52)",
+      "date": "1977-07-02",
+      "day_offset": 1092,
+      "n": 1,
+      "popularity": "~49,955,614 streams/yr equivalent (cultural prominence 1.00; chart peak #6 (US Billboard Hot 100); 210,861 ListenBrainz listens; ~9788 Wikipedia views/mo; RS500 #52)",
+      "screen": [
+        726.7,
+        887.9
+      ],
+      "title": "I Feel Love",
+      "x_px": 1002.6,
+      "y_px": 612,
+      "z": [
+        684.1,
+        915.9
+      ],
+      "streams_per_year": 49955614,
+      "commercial": 0.665,
+      "influence": 0.898,
+      "relevance": 0.837,
+      "prominence": 1.0,
+      "mbid": "bc43f3eb-10af-4983-81c7-69fc67ef846a"
+    },
+    {
+      "artist": "Bee Gees",
+      "bpm": 104,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.70, influence 0.80, relevance 0.88; chart peak #1 (US Billboard Hot 100); 703,864 ListenBrainz listens; ~13077 Wikipedia views/mo; RS500 #99)",
+      "date": "1977-12-13",
+      "day_offset": 1256,
+      "n": 2,
+      "popularity": "~111,001,041 streams/yr equivalent (cultural prominence 1.00; chart peak #1 (US Billboard Hot 100); 703,864 ListenBrainz listens; ~13077 Wikipedia views/mo; RS500 #99)",
+      "screen": [
+        702.2,
+        1030.8
+      ],
+      "title": "Stayin' Alive",
+      "x_px": 1009.0,
+      "y_px": 724,
+      "z": [
+        653.2,
+        946.8
+      ],
+      "streams_per_year": 111001041,
+      "commercial": 0.7,
+      "influence": 0.804,
+      "relevance": 0.881,
+      "prominence": 1.0,
+      "mbid": "46db8571-a7f8-4798-989c-65478e51f553"
+    },
+    {
+      "artist": "ManyNames",
+      "bpm": 100,
+      "confidence": "chrono: low (BPM is a guess, no published BPM; tempo: hand-trained; culture: prominence 0.07 (commercial 0.00, influence 0.00, relevance 0.00; no chart/canon/listening signal found)",
+      "date": "2023-07-13",
+      "day_offset": 17904,
+      "n": 3,
+      "popularity": "~100 streams/yr equivalent (cultural prominence 0.07; no chart/canon/listening signal found)",
+      "screen": [
+        1890.2,
+        513.1
+      ],
+      "title": "Dreamverse",
+      "x_px": 1658.3,
+      "y_px": 745,
+      "z": [
+        1191.9,
+        408.1
+      ],
+      "streams_per_year": 100,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.0,
+      "prominence": 0.067
+    },
+    {
+      "artist": "Joey Beltram",
+      "bpm": 123,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.81 (commercial 0.00, influence 0.00, relevance 0.68; 27,351 ListenBrainz listens)",
+      "date": "1990-07-01",
+      "day_offset": 5839,
+      "n": 4,
+      "popularity": "~2,735,100 streams/yr equivalent (cultural prominence 0.81; 27,351 ListenBrainz listens)",
+      "screen": [
+        1024.2,
+        789.5
+      ],
+      "title": "Energy Flash",
+      "x_px": 1187.7,
+      "y_px": 626,
+      "z": [
+        796.5,
+        803.5
+      ],
+      "streams_per_year": 2735100,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.68,
+      "prominence": 0.806,
+      "mbid": "ca968927-72f0-43e5-9961-be0332d8ff60"
+    },
+    {
+      "artist": "Bob Marley",
+      "bpm": 74,
+      "confidence": "chrono: high (74 BPM is the half-time feel; tempo: hand-trained; culture: prominence 1.00 (commercial 0.69, influence 0.00, relevance 0.88; chart peak #3 (Spain (AFYVE)); 1,247,707 ListenBrainz listens; ~5452 Wikipedia views/mo)",
+      "date": "1977-06-03",
+      "day_offset": 1063,
+      "n": 5,
+      "popularity": "~103,412,994 streams/yr equivalent (cultural prominence 1.00; chart peak #3 (Spain (AFYVE)); 1,247,707 ListenBrainz listens; ~5452 Wikipedia views/mo)",
+      "screen": [
+        697.4,
+        1184.1
+      ],
+      "title": "Three Little Birds",
+      "x_px": 1001.5,
+      "y_px": 880,
+      "z": [
+        655.9,
+        944.1
+      ],
+      "streams_per_year": 103412994,
+      "commercial": 0.686,
+      "influence": 0.0,
+      "relevance": 0.877,
+      "prominence": 1.0,
+      "mbid": "dd6cb5a7-0d47-47ab-972f-c4d3df859fbf"
+    },
+    {
+      "artist": "Charles Aznavour",
+      "bpm": 115,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.84 (commercial 0.28, influence 0.00, relevance 0.70; chart peak #61 (Wikipedia prose); 12,442 ListenBrainz listens; ~1325 Wikipedia views/mo)",
+      "date": "1965-07-01",
+      "day_offset": -3292,
+      "n": 6,
+      "popularity": "~4,263,923 streams/yr equivalent (cultural prominence 0.84; chart peak #61 (Wikipedia prose); 12,442 ListenBrainz listens; ~1325 Wikipedia views/mo)",
+      "screen": [
+        650.9,
+        846.7
+      ],
+      "title": "La Boheme",
+      "x_px": 831.6,
+      "y_px": 666,
+      "z": [
+        779.3,
+        820.7
+      ],
+      "streams_per_year": 4263923,
+      "commercial": 0.28,
+      "influence": 0.0,
+      "relevance": 0.704,
+      "prominence": 0.838,
+      "mbid": "8ba3d268-5747-43da-a082-d8a6c014c62c"
+    },
+    {
+      "artist": "Newcleus",
+      "bpm": 116,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.90 (commercial 0.37, influence 0.00, relevance 0.75; chart peak #48 (US Billboard Hot 100); 26,358 ListenBrainz listens; ~4004 Wikipedia views/mo)",
+      "date": "1984-03-15",
+      "day_offset": 3540,
+      "n": 7,
+      "popularity": "~10,577,112 streams/yr equivalent (cultural prominence 0.90; chart peak #48 (US Billboard Hot 100); 26,358 ListenBrainz listens; ~4004 Wikipedia views/mo)",
+      "screen": [
+        882.2,
+        876.9
+      ],
+      "title": "Jam On It",
+      "x_px": 1098.1,
+      "y_px": 661,
+      "z": [
+        744.1,
+        855.9
+      ],
+      "streams_per_year": 10577112,
+      "commercial": 0.371,
+      "influence": 0.0,
+      "relevance": 0.753,
+      "prominence": 0.904,
+      "mbid": "e5b71672-0a0a-498f-9cd9-042dd2203e47"
+    },
+    {
+      "artist": "Sade",
+      "bpm": 119,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.67, influence 0.00, relevance 0.91; chart peak #5 (US Billboard Hot 100); ~11813 Wikipedia views/mo)",
+      "date": "1984-07-16",
+      "day_offset": 3663,
+      "n": 8,
+      "popularity": "~177,205,385 streams/yr equivalent (cultural prominence 1.00; chart peak #5 (US Billboard Hot 100); ~11813 Wikipedia views/mo)",
+      "screen": [
+        777.9,
+        970.0
+      ],
+      "title": "Smooth Operator",
+      "x_px": 1102.9,
+      "y_px": 645,
+      "z": [
+        635.0,
+        965.0
+      ],
+      "streams_per_year": 177205385,
+      "commercial": 0.672,
+      "influence": 0.0,
+      "relevance": 0.906,
+      "prominence": 1.0,
+      "mbid": "a2241285-64e4-4101-9efb-0c602cb8b4e4"
+    },
+    {
+      "artist": "Mike Love",
+      "bpm": 59,
+      "confidence": "chrono: medium-low (BPM is a flagged guess; tempo: hand-trained; culture: prominence 0.07 (commercial 0.00, influence 0.00, relevance 0.00; no chart/canon/listening signal found)",
+      "date": "2011-05-27",
+      "day_offset": 13474,
+      "n": 9,
+      "popularity": "~100 streams/yr equivalent (cultural prominence 0.07; no chart/canon/listening signal found)",
+      "screen": [
+        1717.4,
+        724.1
+      ],
+      "title": "Babylon Control",
+      "x_px": 1485.5,
+      "y_px": 956,
+      "z": [
+        1191.9,
+        408.1
+      ],
+      "streams_per_year": 100,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.0,
+      "prominence": 0.067
+    },
+    {
+      "artist": "Glass Beams",
+      "bpm": 153,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.80 (commercial 0.00, influence 0.00, relevance 0.68; 5,187 ListenBrainz listens; ~1252 Wikipedia views/mo)",
+      "date": "2024-03-22",
+      "day_offset": 18157,
+      "n": 10,
+      "popularity": "~2,557,349 streams/yr equivalent (cultural prominence 0.80; 5,187 ListenBrainz listens; ~1252 Wikipedia views/mo)",
+      "screen": [
+        1507.2,
+        671.9
+      ],
+      "title": "Snake Oil",
+      "x_px": 1668.1,
+      "y_px": 511,
+      "z": [
+        799.1,
+        800.9
+      ],
+      "streams_per_year": 2557349,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.676,
+      "prominence": 0.801,
+      "mbid": "aac83b75-204d-4075-a94a-79f0d8ccc79e"
+    },
+    {
+      "artist": "Kraftwerk",
+      "bpm": 124,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.97 (commercial 0.70, influence 0.00, relevance 0.80; chart peak #1 (UK Singles (OCC)); 299,858 ListenBrainz listens; ~1515 Wikipedia views/mo)",
+      "date": "1978-04-28",
+      "day_offset": 1392,
+      "n": 11,
+      "popularity": "~26,514,149 streams/yr equivalent (cultural prominence 0.97; chart peak #1 (UK Singles (OCC)); 299,858 ListenBrainz listens; ~1515 Wikipedia views/mo)",
+      "screen": [
+        762.9,
+        872.4
+      ],
+      "title": "The Model",
+      "x_px": 1014.3,
+      "y_px": 621,
+      "z": [
+        708.6,
+        891.4
+      ],
+      "streams_per_year": 26514149,
+      "commercial": 0.7,
+      "influence": 0.0,
+      "relevance": 0.803,
+      "prominence": 0.971,
+      "mbid": "6b346faa-e8eb-4c4f-927f-37684bebe651"
+    },
+    {
+      "artist": "Nina Simone",
+      "bpm": 147,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.15, influence 0.00, relevance 0.84; 455,621 ListenBrainz listens; ~4417 Wikipedia views/mo; certified (0.50))",
+      "date": "1965-05-20",
+      "day_offset": -3334,
+      "n": 12,
+      "popularity": "~53,815,072 streams/yr equivalent (cultural prominence 1.00; 455,621 ListenBrainz listens; ~4417 Wikipedia views/mo; certified (0.50))",
+      "screen": [
+        551.2,
+        805.8
+      ],
+      "title": "Sinnerman",
+      "x_px": 830.0,
+      "y_px": 527,
+      "z": [
+        681.2,
+        918.8
+      ],
+      "streams_per_year": 53815072,
+      "commercial": 0.15,
+      "influence": 0.0,
+      "relevance": 0.841,
+      "prominence": 1.0,
+      "mbid": "bc0e9d24-8b23-41ca-a389-3196e071c56e"
+    },
+    {
+      "artist": "Giorgio Moroder",
+      "bpm": 126,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.83 (commercial 0.48, influence 0.00, relevance 0.70; chart peak #33 (US Billboard Hot 100); 9,844 ListenBrainz listens; ~1362 Wikipedia views/mo)",
+      "date": "1978-10-06",
+      "day_offset": 1553,
+      "n": 13,
+      "popularity": "~3,789,299 streams/yr equivalent (cultural prominence 0.83; chart peak #33 (US Billboard Hot 100); 9,844 ListenBrainz listens; ~1362 Wikipedia views/mo)",
+      "screen": [
+        844.5,
+        788.1
+      ],
+      "title": "Chase",
+      "x_px": 1020.6,
+      "y_px": 612,
+      "z": [
+        783.9,
+        816.1
+      ],
+      "streams_per_year": 3789299,
+      "commercial": 0.476,
+      "influence": 0.0,
+      "relevance": 0.697,
+      "prominence": 0.83,
+      "mbid": "cccea494-2c83-41fd-aa8f-cb2b5c8600dc"
+    },
+    {
+      "artist": "Massive Attack",
+      "bpm": 114,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.53, influence 0.00, relevance 0.87; chart peak #25 (Europe (Eurochart Hot 100)); 1,065,631 ListenBrainz listens; ~5061 Wikipedia views/mo)",
+      "date": "1991-02-11",
+      "day_offset": 6064,
+      "n": 14,
+      "popularity": "~91,655,431 streams/yr equivalent (cultural prominence 1.00; chart peak #25 (Europe (Eurochart Hot 100)); 1,065,631 ListenBrainz listens; ~5061 Wikipedia views/mo)",
+      "screen": [
+        897.1,
+        970.4
+      ],
+      "title": "Unfinished Sympathy",
+      "x_px": 1196.5,
+      "y_px": 671,
+      "z": [
+        660.6,
+        939.4
+      ],
+      "streams_per_year": 91655431,
+      "commercial": 0.532,
+      "influence": 0.0,
+      "relevance": 0.87,
+      "prominence": 1.0,
+      "mbid": "6be70fbb-8fe2-49a5-aeda-87717a1a8e41"
+    },
+    {
+      "artist": "Depeche Mode",
+      "bpm": 113,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.69, influence 0.17, relevance 0.91; chart peak #2 (Europe (Eurochart Hot 100)); 2,247,481 ListenBrainz listens; ~10859 Wikipedia views/mo; RS500 #415)",
+      "date": "1990-02-05",
+      "day_offset": 5693,
+      "n": 15,
+      "popularity": "~194,792,604 streams/yr equivalent (cultural prominence 1.00; chart peak #2 (Europe (Eurochart Hot 100)); 2,247,481 ListenBrainz listens; ~10859 Wikipedia views/mo; RS500 #415)",
+      "screen": [
+        853.4,
+        1005.6
+      ],
+      "title": "Enjoy the Silence",
+      "x_px": 1182.0,
+      "y_px": 677,
+      "z": [
+        631.4,
+        968.6
+      ],
+      "streams_per_year": 194792604,
+      "commercial": 0.693,
+      "influence": 0.172,
+      "relevance": 0.911,
+      "prominence": 1.0,
+      "mbid": "95a37afb-f01d-43e5-8c2b-592965e2b59b"
+    },
+    {
+      "artist": "Fela Kuti",
+      "bpm": 93,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.88 (commercial 0.00, influence 0.00, relevance 0.73; 73,350 ListenBrainz listens)",
+      "date": "1975-12-12",
+      "day_offset": 524,
+      "n": 16,
+      "popularity": "~7,335,000 streams/yr equivalent (cultural prominence 0.88; 73,350 ListenBrainz listens)",
+      "screen": [
+        778.7,
+        982.7
+      ],
+      "title": "Water No Get Enemy",
+      "x_px": 980.4,
+      "y_px": 781,
+      "z": [
+        758.3,
+        841.7
+      ],
+      "streams_per_year": 7335000,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.733,
+      "prominence": 0.878,
+      "mbid": "21a4ec40-28be-496b-be56-f4d9cd7cf93a"
+    },
+    {
+      "artist": "New Order",
+      "bpm": 130,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.67, influence 0.53, relevance 0.89; chart peak #6 (Europe (Eurochart Hot 100)); 669,557 ListenBrainz listens; ~17705 Wikipedia views/mo; RS500 #235)",
+      "date": "1983-03-07",
+      "day_offset": 3166,
+      "n": 17,
+      "popularity": "~123,523,519 streams/yr equivalent (cultural prominence 1.00; chart peak #6 (Europe (Eurochart Hot 100)); 669,557 ListenBrainz listens; ~17705 Wikipedia views/mo; RS500 #235)",
+      "screen": [
+        772.5,
+        904.0
+      ],
+      "title": "Blue Monday",
+      "x_px": 1083.5,
+      "y_px": 593,
+      "z": [
+        649.0,
+        951.0
+      ],
+      "streams_per_year": 123523519,
+      "commercial": 0.665,
+      "influence": 0.532,
+      "relevance": 0.886,
+      "prominence": 1.0,
+      "mbid": "6cfc7f12-00d7-4b01-a3f3-513372243aaa"
+    },
+    {
+      "artist": "Erykah Badu",
+      "bpm": 80,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 0.96 (commercial 0.62, influence 0.00, relevance 0.80; chart peak #12 (US Billboard Hot 100); 299,033 ListenBrainz listens; ~1213 Wikipedia views/mo)",
+      "date": "1996-12-10",
+      "day_offset": 8193,
+      "n": 18,
+      "popularity": "~23,986,643 streams/yr equivalent (cultural prominence 0.96; chart peak #12 (US Billboard Hot 100); 299,033 ListenBrainz listens; ~1213 Wikipedia views/mo)",
+      "screen": [
+        1031.9,
+        1096.6
+      ],
+      "title": "On & On",
+      "x_px": 1279.5,
+      "y_px": 849,
+      "z": [
+        712.4,
+        887.6
+      ],
+      "streams_per_year": 23986643,
+      "commercial": 0.623,
+      "influence": 0.0,
+      "relevance": 0.797,
+      "prominence": 0.963,
+      "mbid": "c03b005d-5570-45e7-915f-9a7e26c4e929"
+    },
+    {
+      "artist": "Underworld",
+      "bpm": 140,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.66, influence 0.00, relevance 0.84; chart peak #7 (Europe (Eurochart Hot 100)); 213,646 ListenBrainz listens; ~12088 Wikipedia views/mo)",
+      "date": "1995-05-01",
+      "day_offset": 7604,
+      "n": 19,
+      "popularity": "~55,268,994 streams/yr equivalent (cultural prominence 1.00; chart peak #7 (Europe (Eurochart Hot 100)); 213,646 ListenBrainz listens; ~12088 Wikipedia views/mo)",
+      "screen": [
+        976.7,
+        825.9
+      ],
+      "title": "Born Slippy .NUXX",
+      "x_px": 1256.6,
+      "y_px": 546,
+      "z": [
+        680.1,
+        919.9
+      ],
+      "streams_per_year": 55268994,
+      "commercial": 0.658,
+      "influence": 0.0,
+      "relevance": 0.843,
+      "prominence": 1.0,
+      "mbid": "c76c5f42-db47-4614-b9d9-9b0025ccda0a"
+    },
+    {
+      "artist": "Air",
+      "bpm": 80,
+      "confidence": "chrono: hand-trained; tempo: hand-trained; culture: prominence 1.00 (commercial 0.00, influence 0.00, relevance 0.87; 929,103 ListenBrainz listens)",
+      "date": "1998-01-16",
+      "day_offset": 8595,
+      "n": 20,
+      "popularity": "~92,910,300 streams/yr equivalent (cultural prominence 1.00; 929,103 ListenBrainz listens)",
+      "screen": [
+        995.2,
+        1149.0
+      ],
+      "title": "La Femme d'Argent",
+      "x_px": 1295.2,
+      "y_px": 849,
+      "z": [
+        660.0,
+        940.0
+      ],
+      "streams_per_year": 92910300,
+      "commercial": 0.0,
+      "influence": 0.0,
+      "relevance": 0.871,
+      "prominence": 1.0,
+      "mbid": "864c7424-c9ab-481e-a9c0-ad986e646c67"
+    }
+  ]
+}
